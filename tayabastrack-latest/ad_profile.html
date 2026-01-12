@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin Profile | TayabaStrack</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Segoe UI', Tahoma, sans-serif;display:flex;min-height:100vh;background:#f5f7fb;color:#333;overflow:hidden}
+    .sidebar{width:250px;min-width:250px;background:#004aad;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:1rem 0;position:fixed;top:0;left:0;bottom:0;z-index:50;height:100vh;overflow-y:auto;transition:left 0.3s ease}
+    .sidebar-header{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:2rem}
+    .sidebar-header img{width:50px;height:50px;object-fit:contain}
+    .sidebar-header h2{font-size:1.2rem;margin:0}
+    .sidebar-menu{list-style:none;padding-left:0}
+    .sidebar-menu li{margin:0.5rem 0}
+    .sidebar-menu a{display:flex;align-items:center;gap:10px;padding:0.8rem 1.5rem;color:#fff;text-decoration:none;transition:background .2s;border-left:4px solid transparent}
+    .sidebar-menu a:hover,.sidebar-menu li.active a{background:#0756cc;border-left:4px solid #042f68}
+    .sidebar-footer{text-align:center;padding:1rem;border-top:1px solid rgba(255,255,255,0.2)}
+    .logout-btn{background-color:#d9534f;color:#fff;border:none;padding:0.6rem 1.2rem;border-radius:6px;cursor:pointer;font-weight:500;transition:background 0.3s;width:100%;display:flex;align-items:center;justify-content:center;gap:8px}
+    .logout-btn:hover{background-color:#c9302c}
+
+/* Submenu Styling */
+.sidebar-submenu {
+  list-style: none;
+  padding-left: 0;
+  margin: 0;
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease;
+  background: rgba(0, 0, 0, 0.1);
+}
+
+.sidebar-submenu.open {
+  max-height: 500px;
+}
+
+.sidebar-submenu li {
+  margin: 0;
+}
+
+.sidebar-submenu a {
+  padding: 0.6rem 1.5rem 0.6rem 3rem !important;
+  font-size: 0.9rem;
+  border-left: 4px solid transparent;
+}
+
+.sidebar-submenu li.active a {
+  background: #042f68;
+  border-left: 4px solid #fff;
+}
+
+.has-submenu > a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.has-submenu > a .fa-chevron-down {
+  transition: transform 0.3s ease;
+  margin-left: auto;
+}
+
+    .navbar{position:fixed;top:0;left:250px;right:0;height:64px;display:flex;justify-content:space-between;align-items:center;padding:0 24px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.05);z-index:40;transition:left 0.3s ease}
+    .navbar h1{font-size:1.4rem;color:#004aad}
+    .navbar-left{display:flex;align-items:center;gap:1rem}
+    .profile{display:flex;align-items:center;gap:1rem}
+    .fa-bell{font-size:1.2rem;position:relative;cursor:pointer;color:#333}
+    .badge{background:red;color:#fff;font-size:.7rem;border-radius:50%;padding:3px 6px;position:absolute;top:-8px;right:-8px;display:none;min-width:18px;text-align:center}
+    .badge.show{display:flex;align-items:center;justify-content:center}
+    .notification-menu{display:none;position:absolute;top:120%;right:0;background:#fff;border:1px solid #ddd;border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,0.15);width:340px;max-height:420px;overflow:hidden;z-index:1000;font-family:"Segoe UI",Tahoma,sans-serif;animation:fadeIn 0.2s ease-in-out}
+    .notification-menu.show{display:block}
+    .notification-header{padding:0.9rem 1rem;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center;background:#f9f9f9}
+    .notification-header h3{font-size:1rem;color:#333;margin:0;font-weight:600}
+    .notification-actions{display:flex;gap:0.5rem;align-items:center}
+    .action-icon-btn{background:none;border:none;color:#666;cursor:pointer;font-size:1rem;padding:0.3rem;transition:color 0.2s ease;display:flex;align-items:center;justify-content:center}
+    .action-icon-btn:hover{color:#004aad}
+    .action-icon-btn i{font-size:0.95rem}
+    .notification-filters{display:flex;justify-content:space-between;gap:0.5rem;padding:0.5rem 1rem;border-bottom:1px solid #eee;background:#fafafa}
+    .filter-btn{flex:1;padding:0.4rem 0.6rem;font-size:0.8rem;background:#f2f2f2;border:1px solid #ddd;border-radius:6px;cursor:pointer;transition:all 0.25s ease;color:#333}
+    .filter-btn:hover{background:#004aad;color:#fff}
+    .filter-btn.active{background:#004aad;color:#fff;border-color:#004aad}
+    .notification-list{max-height:300px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#ccc transparent}
+    .notification-list::-webkit-scrollbar{width:6px}
+    .notification-list::-webkit-scrollbar-thumb{background:#ccc;border-radius:10px}
+    .notification-list::-webkit-scrollbar-track{background:transparent}
+    .notification-item{padding:0.8rem 1rem;border-bottom:1px solid #f0f0f0;display:flex;gap:0.8rem;align-items:flex-start;transition:background 0.2s;position:relative}
+    .notification-item:hover{background:#f5f7ff}
+    .notification-item.unread{background:#f0f7ff}
+    .notification-item.unread::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:4px;height:60%;background:#004aad;border-radius:0 4px 4px 0}
+    .notification-icon{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:1rem}
+    .notification-icon.user{background:#e3f2fd;color:#1976d2}
+    .notification-icon.report{background:#fff3e0;color:#f57c00}
+    .notification-content{flex:1}
+    .notification-content p{margin:0;font-size:0.86rem;color:#333;line-height:1.3}
+    .notification-content .time{color:#999;font-size:0.75rem;margin-top:0.25rem}
+    .notification-empty{padding:2rem;text-align:center;color:#999;font-size:0.9rem}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+    .profile-dropdown{position:relative;display:flex;align-items:center;gap:.5rem;cursor:pointer;padding:0.5rem;border-radius:8px;transition:background 0.2s}
+    .profile-dropdown:hover{background:#f5f7fb}
+    .avatar{width:35px;height:35px;border-radius:50%;object-fit:cover;border:2px solid #004aad}
+    .username{font-weight:500;color:#333}
+    .dropdown-menu{display:none;position:absolute;top:120%;right:0;background:#fff;border:1px solid #ddd;border-radius:6px;box-shadow:0 4px 8px rgba(0,0,0,.15);min-width:200px;z-index:1000}
+    .dropdown-menu.show{display:block}
+    .dropdown-menu a{display:block;padding:.6rem 1rem;text-decoration:none;color:#333;font-size:.9rem;transition:background 0.2s}
+    .dropdown-menu a:hover{background:#f0f0f0;color:#004aad}
+    .dropdown-menu a i{margin-right:8px;width:20px;text-align:center}
+    .main{margin-left:250px;margin-top:74px;flex:1;display:block;min-width:0;height:calc(100vh - 74px);overflow-y:auto;overflow-x:hidden;transition:margin-left 0.3s ease}
+    .content{flex:1;padding:1.5rem;overflow-y:auto;height:100%}
+    .page{padding:28px;display:flex;justify-content:center;width:100%}
+    .profile-section{max-width:1100px;width:100%;display:grid;grid-template-columns:1fr 420px;gap:20px;align-items:start}
+    .card{background:white;border-radius:10px;padding:18px;box-shadow:0 6px 18px rgba(13,34,85,0.06)}
+    .profile-card .top{display:flex;gap:18px;align-items:center}
+    .profile-card img.profile-main{width:120px;height:120px;border-radius:50%;object-fit:cover;border:3px solid #004aad}
+    .profile-info{margin-top:12px}
+    .profile-info label{display:block;font-weight:700;font-size:13px;margin-top:10px}
+    .profile-info input{width:100%;padding:8px;border-radius:8px;border:1px solid #d7dce6;margin-top:6px;font-size:14px;background:#fbfdff}
+    .btn{background:#004aad;color:white;padding:8px 12px;border-radius:8px;border:0;cursor:pointer;margin-top:12px}
+    .btn:hover{opacity:0.95}
+    .account-card h2{color:#0b3e89;margin-bottom:8px}
+    .account-meta p{margin:6px 0;font-size:14px}
+    .calendar-container{margin-top:20px;border-radius:10px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.1);background:#fff;position:relative;max-width:100%}
+    .calendar-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .calendar-header h3{color:#0b3e89;font-size:1.1rem;margin:0}
+    .sync-status{font-size:0.75rem;color:#666;margin-top:8px;text-align:center;padding:8px;background:#f0f8ff;border-radius:6px}
+    .calendar-legend{display:flex;justify-content:center;gap:1rem;margin-top:10px;padding:8px;background:#f9fafb;border-radius:6px;flex-wrap:wrap}
+    .legend-item{display:flex;align-items:center;gap:6px;font-size:0.75rem;color:#666}
+    .legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+    .legend-dot.start{background:#1cc88a}
+    .legend-dot.end{background:#f6c23e}
+    .legend-dot.ongoing{background:#004aad}
+    .legend-label{font-weight:500}
+    .calendar-view{background:#fff;border-radius:8px;overflow:hidden;width:100%}
+    .calendar-nav{display:flex;justify-content:space-between;align-items:center;padding:10px;background:#004aad;color:#fff}
+    .calendar-nav button{background:rgba(255,255,255,0.2);border:none;color:#fff;padding:5px 10px;border-radius:4px;cursor:pointer;font-size:13px}
+    .calendar-nav button:hover{background:rgba(255,255,255,0.3)}
+    .calendar-nav h3{margin:0;font-size:1rem}
+    .calendar-weekdays{display:grid;grid-template-columns:repeat(7,1fr);background:#f5f7fb;border-bottom:2px solid #e0e0e0}
+    .calendar-weekdays div{padding:6px;text-align:center;font-weight:600;font-size:11px;color:#666}
+    .calendar-days{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:#e0e0e0}
+    .calendar-day{background:#fff;min-height:55px;padding:4px;position:relative;cursor:pointer;transition:background 0.2s;display:flex;flex-direction:column}
+    .calendar-day:hover{background:#f9f9f9}
+    .calendar-day.other-month{background:#fafafa;color:#999}
+    .calendar-day.today{background:#e3f2fd;font-weight:700}
+    .calendar-day-number{font-size:11px;font-weight:600;color:#333;margin-bottom:2px}
+    .calendar-day.other-month .calendar-day-number{color:#999}
+    .event-indicators{display:flex;gap:2px;flex-wrap:wrap;margin-top:auto;padding-top:2px}
+    .event-count-badge{background:#004aad;color:#fff;font-size:9px;font-weight:700;border-radius:10px;padding:2px 6px;cursor:pointer;transition:all 0.2s;display:inline-flex;align-items:center;justify-content:center;min-width:18px}
+    .event-count-badge:hover{background:#00327a;transform:scale(1.1)}
+    .event-dot{width:7px;height:7px;border-radius:50%;cursor:pointer;transition:transform 0.2s}
+    .event-dot:hover{transform:scale(1.4)}
+    .event-dot.start{background:#1cc88a}
+    .event-dot.end{background:#f6c23e}
+    .event-dot.ongoing{background:#004aad}
+    .day-events-modal{display:none;position:fixed;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,0.6);align-items:center;justify-content:center;z-index:9999;padding:20px}
+    .day-events-modal.show{display:flex}
+    .day-events-content{background:white;border-radius:12px;width:100%;max-width:700px;max-height:85vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.3);animation:modalSlideIn 0.3s ease-out}
+    @keyframes modalSlideIn{from{opacity:0;transform:translateY(-30px) scale(0.95)}to{opacity:1;transform:translateY(0) scale(1)}}
+    .day-events-header{background:linear-gradient(135deg,#004aad 0%,#0066cc 100%);color:#fff;padding:20px 24px;border-radius:12px 12px 0 0;position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center}
+    .day-events-header h2{color:#fff;margin:0;font-size:1.3rem;font-weight:600}
+    .day-events-close{background:rgba(255,255,255,0.2);border:none;color:#fff;font-size:1.5rem;cursor:pointer;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:background 0.2s}
+    .day-events-close:hover{background:rgba(255,255,255,0.3)}
+    .day-events-body{padding:20px}
+    .event-card{background:#f8f9fa;border-left:4px solid #004aad;border-radius:8px;padding:16px;margin-bottom:16px;transition:all 0.3s;box-shadow:0 2px 8px rgba(0,0,0,0.08)}
+    .event-card:hover{box-shadow:0 4px 16px rgba(0,0,0,0.15);transform:translateY(-2px)}
+    .event-card:last-child{margin-bottom:0}
+    .event-card-header{display:flex;justify-content:space-between;align-items:start;margin-bottom:12px}
+    .event-card-title{font-size:1.1rem;font-weight:700;color:#004aad;margin:0}
+    .event-card-status{display:flex;gap:6px;align-items:center}
+    .status-badge{font-size:10px;font-weight:700;padding:4px 10px;border-radius:12px;text-transform:uppercase;letter-spacing:0.5px}
+    .status-badge.start{background:#d4edda;color:#155724}
+    .status-badge.ongoing{background:#cce5ff;color:#004085}
+    .status-badge.end{background:#fff3cd;color:#856404}
+    .event-card-details{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+    .event-detail{display:flex;flex-direction:column}
+    .event-detail-label{font-size:11px;font-weight:600;color:#666;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px}
+    .event-detail-value{font-size:14px;color:#333;font-weight:500}
+    .event-card-image{width:100%;max-height:200px;object-fit:cover;border-radius:6px;margin-top:12px;border:2px solid #e0e0e0}
+    .event-card-dates{display:flex;gap:12px;padding-top:12px;border-top:1px solid #dee2e6;margin-top:12px;font-size:12px;color:#666}
+    .event-card-dates span{display:flex;align-items:center;gap:6px}
+    .event-card-dates i{color:#004aad}
+    .modal{display:none;position:fixed;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,0.5);align-items:center;justify-content:center;z-index:9999;padding:20px}
+    .modal-content{background:white;border-radius:12px;width:100%;max-width:480px;box-shadow:0 20px 60px rgba(0,0,0,0.3);max-height:90vh;overflow-y:auto;animation:modalSlideIn 0.3s ease-out}
+    .modal-header{background:linear-gradient(135deg,#004aad 0%,#0066cc 100%);color:#fff;padding:20px 24px;border-radius:12px 12px 0 0;position:relative}
+    .modal-header h2{color:#fff;margin:0;font-size:1.3rem;font-weight:600}
+    .modal-close{position:absolute;top:20px;right:24px;background:rgba(255,255,255,0.2);border:none;color:#fff;font-size:1.5rem;cursor:pointer;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:background 0.2s}
+    .modal-close:hover{background:rgba(255,255,255,0.3)}
+    .modal-body{padding:24px}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .form-field{display:flex;flex-direction:column}
+    .form-field.full-width{grid-column:1 / -1}
+    .form-field label{font-weight:600;margin-bottom:6px;font-size:13px;color:#333;display:flex;align-items:center;gap:6px}
+    .form-field label i{color:#004aad;font-size:14px}
+    .form-field input{padding:10px 12px;border-radius:8px;border:1px solid #d7dce6;font-size:14px;transition:all 0.2s;background:#fff}
+    .form-field input:focus{outline:none;border-color:#004aad;box-shadow:0 0 0 3px rgba(0,74,173,0.1)}
+    .modal-footer{padding:20px 24px;background:#f9fafb;border-radius:0 0 12px 12px;display:flex;gap:12px;justify-content:flex-end;border-top:1px solid #e0e0e0}
+    .modal-footer .btn{margin:0;min-width:100px;padding:10px 20px;font-weight:600;font-size:14px;transition:all 0.3s}
+    .btn-cancel{background:#6c757d;color:#fff}
+    .btn-cancel:hover{background:#5a6268;transform:translateY(-2px)}
+    .btn-save{background:#004aad;color:#fff}
+    .btn-save:hover{background:#00327a;transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,74,173,0.3)}
+    @media (max-width:980px){
+      .profile-section{grid-template-columns:1fr;padding-bottom:40px}
+      .sidebar{left:-250px;transition:left 0.3s}
+      .sidebar.mobile-open{left:0}
+      .navbar{left:0}
+      .main{margin-left:0}
+      .mobile-menu-btn{display:block !important}
+      .calendar-day{min-height:45px}
+      .event-dot{width:6px;height:6px}
+      .form-grid{grid-template-columns:1fr}
+      .modal-content,.day-events-content{max-width:95%}
+      .event-card-details{grid-template-columns:1fr}
+    }
+    .mobile-menu-btn{display:none;background:none;border:none;color:#004aad;font-size:1.5rem;cursor:pointer;padding:0.5rem}
+  </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <div>
+            <div class="sidebar-header" style="display:flex;align-items:center;gap:12px;">
+            <div style="width:50px;height:50px;border-radius:50%;background:#fff;display:inline-flex;align-items:center;justify-content:center;overflow:visible;">
+                <img src="logo.png" alt="Logo" style="width:72px;height:72px;object-fit:contain;display:block;align-items:center;" />
+            </div>
+            <h2 style="margin:0;">TayabaStrack</h2>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="ad_dash.html"><i class="fa fa-home"></i> Dashboard</a></li>
+                <li class="has-submenu">
+                  <a href="#" onclick="toggleSubmenu(event)">
+                    <span><i class="fa fa-tasks"></i>&nbsp; Manage Reports</span>
+                    <i class="fa fa-chevron-down"></i>
+                  </a>
+                  <ul class="sidebar-submenu">
+                    <li><a href="ad_repopend.html"><i class="fa fa-clock"></i>&nbsp; Pending Reports</a></li>
+                    <li><a href="ad_repon.html"><i class="fa fa-spinner"></i>&nbsp; Ongoing Reports</a></li>
+                    <li><a href="ad_repcom.html"><i class="fa fa-check-circle"></i>&nbsp; Completed Reports</a></li>
+                    <li><a href="ad_repdec.html"><i class="fa fa-times-circle"></i>&nbsp; Declined Reports</a></li>
+                  </ul>
+                </li>
+                <li><a href="ad_map.html"><i class="fa fa-map-marker-alt"></i> Map</a></li>
+                <li><a href="ad_usermanagement.html"><i class="fa fa-users"></i> User Management</a></li>
+                <li><a href="ad_bulletin.html"><i class="fa fa-bullhorn"></i> Report Bulletin</a></li>
+            </ul>
+        </div>
+        <div class="sidebar-footer">
+            <button class="logout-btn" id="logoutBtn">
+                <i class="fa fa-sign-out-alt"></i>
+                <span>Logout</span>
+            </button>
+        </div>
+    </aside>
+
+<nav class="navbar">
+    <div style="display:flex;align-items:center;gap:1rem;">
+      <button class="mobile-menu-btn" onclick="toggleMobileMenu()"><i class="fa fa-bars"></i></button>
+      <h1>My Profile</h1>
+    </div>
+    <div class="profile">
+      <div style="position:relative">
+        <i class="fa fa-bell" id="notificationBell"></i>
+        <span class="badge" id="notificationBadge">0</span>
+        <div class="notification-menu" id="notificationMenu">
+          <div class="notification-header">
+            <h3>Notifications</h3>
+            <div class="notification-actions">
+              <button class="action-icon-btn" id="markAllReadBtn" title="Mark all as read"><i class="fa fa-check-double"></i></button>
+              <button class="action-icon-btn" id="clearNotificationsBtn" title="Clear all"><i class="fa fa-trash-alt"></i></button>
+            </div>
+          </div>
+          <div class="notification-filters">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="report">Reports</button>
+            <button class="filter-btn" data-filter="user">Users</button>
+            <button class="filter-btn" data-filter="24h">Last 24h</button>
+          </div>
+          <div class="notification-list" id="notificationList">
+            <div class="notification-empty">No new notifications</div>
+          </div>
+        </div>
+      </div>
+      <div class="profile-dropdown" id="profileToggle">
+        <img src="image.png" alt="avatar" class="avatar" id="navAvatar">
+        <div class="dropdown-menu" id="dropdownMenu">
+          <a href="ad_profile.html"><i class="fa fa-user"></i> Profile</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main">
+    <div class="page">
+      <div class="profile-section">
+        <section class="card profile-card">
+          <div class="top">
+            <img src="image.png" id="profilePic" alt="profile" class="profile-main">
+            <div>
+              <div style="font-size:18px;font-weight:700;color:#0b3e89" id="displayName">Loading...</div>
+              <div style="margin-top:6px;color:#6b7380" id="displayRole">Admin</div>
+            </div>
+          </div>
+          <div class="profile-info">
+            <label>Full Name</label>
+            <input id="cardName" readonly>
+            <label>ID</label>
+            <input id="cardID" readonly>
+            <label>Email</label>
+            <input id="cardEmail" readonly>
+            <label>Phone</label>
+            <input id="cardPhone" readonly>
+            <label>Address</label>
+            <input id="cardAddress" readonly>
+            <label>Gender</label>
+            <input id="cardGender" readonly>
+          </div>
+          <button class="btn" onclick="openEditModal()">Edit Profile</button>
+        </section>
+
+        <aside class="card account-card">
+          <h2>Account Info</h2>
+          <div class="account-meta">
+            <p><strong>Type:</strong> <span id="accountType">Loading...</span></p>
+            <p><strong>Registered:</strong> <span id="registeredAt">—</span></p><p><strong>Last Login:</strong> <span id="lastLogin">—</span></p>
+          </div>
+      <div style="margin-top:24px;">
+        <div class="calendar-header">
+          <h3><i class="fa fa-calendar"></i> Inspection Calendar</h3>
+        </div>
+        <div class="calendar-container">
+          <div class="calendar-view">
+            <div class="calendar-nav">
+              <button onclick="previousMonth()"><i class="fa fa-chevron-left"></i></button>
+              <h3 id="currentMonthYear"></h3>
+              <button onclick="nextMonth()"><i class="fa fa-chevron-right"></i></button>
+            </div>
+            <div class="calendar-weekdays">
+              <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+            </div>
+            <div class="calendar-days" id="calendarDays"></div>
+          </div>
+        </div>
+        <div class="sync-status" id="syncStatus">
+          <i class="fa fa-check-circle" style="color:#1cc88a"></i> Auto-syncing ongoing reports...
+        </div>
+        <div class="calendar-legend">
+          <div class="legend-item">
+            <span class="legend-dot start"></span>
+            <span class="legend-label">Start Date</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-dot ongoing"></span>
+            <span class="legend-label">Ongoing</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-dot end"></span>
+            <span class="legend-label">End Date</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+  </main>
+  <div class="day-events-modal" id="dayEventsModal">
+    <div class="day-events-content">
+      <div class="day-events-header">
+        <h2 id="dayEventsTitle">Inspections</h2>
+        <button class="day-events-close" onclick="closeDayEventsModal()">&times;</button>
+      </div>
+      <div class="day-events-body" id="dayEventsBody">
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="editModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2><i class="fa fa-user-edit"></i> Edit Profile</h2>
+        <button class="modal-close" onclick="closeEditModal()">&times;</button>
+      </div>
+  <div class="modal-body">
+    <div class="form-grid">
+      <div class="form-field full-width">
+        <label><i class="fa fa-user"></i> Full Name</label>
+        <input type="text" id="editName" placeholder="Enter full name">
+      </div>
+
+      <div class="form-field">
+        <label><i class="fa fa-id-card"></i> ID Number</label>
+        <input type="text" id="editID" placeholder="Enter ID">
+      </div>
+
+      <div class="form-field">
+        <label><i class="fa fa-venus-mars"></i> Gender</label>
+        <input type="text" id="editGender" placeholder="Enter gender">
+      </div>
+
+      <div class="form-field full-width">
+        <label><i class="fa fa-envelope"></i> Email Address</label>
+        <input type="email" id="editEmail" placeholder="Enter email">
+      </div>
+
+      <div class="form-field full-width">
+        <label><i class="fa fa-phone"></i> Phone Number</label>
+        <input type="tel" id="editPhone" placeholder="Enter phone number">
+      </div>
+
+      <div class="form-field full-width">
+        <label><i class="fa fa-map-marker-alt"></i> Address</label>
+        <input type="text" id="editAddress" placeholder="Enter address">
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-footer">
+    <button class="btn btn-cancel" onclick="closeEditModal()">
+      <i class="fa fa-times"></i> Cancel
+    </button>
+    <button class="btn btn-save" onclick="saveEdit()" id="saveBtn">
+      <i class="fa fa-save"></i> Save Changes
+    </button>
+  </div>
+</div>
+  </div>
+ <script type="module">
+    // ==========================================
+    // FIREBASE INITIALIZATION
+    // ==========================================
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signOut,setPersistence, browserSessionPersistence  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { getFirestore, doc, onSnapshot, serverTimestamp, updateDoc, getDoc, collection, addDoc, getDocs, query, where, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { getStorage, ref, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDXhG3_DBE241MnY5cpqLaflDFaEXRacF0",
+    authDomain: "tayabastrack-597d2.firebaseapp.com",
+    projectId: "tayabastrack-597d2",
+    storageBucket: "tayabastrack-597d2.firebasestorage.app",
+    messagingSenderId: "249459355778",
+    appId: "1:249459355778:web:0d284095b676b01e47c49b",
+  };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const storage = getStorage();
+
+        setPersistence(auth, browserSessionPersistence)
+  .then(() => {
+    console.log("Auth persistence set to SESSION");
+  })
+  .catch((error) => {
+    console.error("Error setting persistence:", error);
+  });
+ let isInternalNavigation = false;
+let isLoggingOut = false;
+let autoLogoutInitialized = false;
+
+function setupAutoLogout(auth) {
+  if (autoLogoutInitialized) {
+    console.log("⚠️ Auto-logout already initialized");
+    return;
+  }
+  autoLogoutInitialized = true;
+
+  // ✅ Track ALL link clicks (including profile links)
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest('a');
+    if (link && link.href) {
+      try {
+        const linkUrl = new URL(link.href, window.location.href);
+        const currentOrigin = window.location.origin;
+        
+        // Check if it's an internal link
+        if (linkUrl.origin === currentOrigin) {
+          isInternalNavigation = true;
+          console.log("🔗 Internal navigation detected:", link.href);
+          
+          // ✅ LONGER timeout - 3 seconds to ensure navigation completes
+          setTimeout(() => {
+            isInternalNavigation = false;
+          }, 3000);
+        }
+      } catch (err) {
+        // If URL parsing fails, treat as internal navigation to be safe
+        isInternalNavigation = true;
+        setTimeout(() => {
+          isInternalNavigation = false;
+        }, 3000);
+      }
+    }
+  }, true); // ✅ Use capture phase to catch all clicks
+
+  // ✅ IMPROVED: Only logout on actual page close, not navigation
+  window.addEventListener('beforeunload', (e) => {
+    // Don't logout if it's internal navigation
+    if (isInternalNavigation) {
+      console.log("✅ Internal navigation - NOT logging out");
+      return;
+    }
+    
+    // Only logout on actual tab/browser close
+    if (!isLoggingOut) {
+      console.log("🚪 Tab/browser closing - logging out");
+      isLoggingOut = true;
+      
+      // Use synchronous approach for reliable logout on page close
+      try {
+        signOut(auth);
+        sessionStorage.clear();
+      } catch (error) {
+        console.error("❌ Error during auto logout:", error);
+      }
+    }
+  });
+
+  // ✅ Handle browser back/forward button
+  window.addEventListener('popstate', async (e) => {
+    if (!isInternalNavigation && !isLoggingOut) {
+      console.log("⬅️ Browser back button detected - logging out");
+      isLoggingOut = true;
+      try {
+        await signOut(auth);
+        sessionStorage.clear();
+        window.location.replace("login.html");
+      } catch (error) {
+        console.error("❌ Error during back navigation logout:", error);
+      }
+    }
+  });
+
+  console.log("✅ Auto-logout functionality initialized");
+}
+
+    window.db = db;
+
+    // ==========================================
+    // GLOBAL VARIABLES
+    // ==========================================
+    let currentUser = null;
+    let ongoingReports = [];
+    let currentDate = new Date();
+    let selectedMonth = currentDate.getMonth();
+    let selectedYear = currentDate.getFullYear();
+
+    // ==========================================
+    // UTILITY FUNCTIONS
+    // ==========================================
+    function toggleMobileMenu() {
+        document.querySelector('.sidebar').classList.toggle('mobile-open');
+    }
+    window.toggleMobileMenu = toggleMobileMenu;
+
+    function toggleSubmenu(event) {
+        event.preventDefault();
+        const submenu = event.currentTarget.nextElementSibling;
+        const chevron = event.currentTarget.querySelector('.fa-chevron-down');
+
+        if (submenu) {
+            submenu.classList.toggle('open');
+        }
+        if (chevron) {
+            chevron.style.transform = submenu.classList.contains('open') 
+                ? 'rotate(180deg)' 
+                : 'rotate(0deg)';
+        }
+    }
+    window.toggleSubmenu = toggleSubmenu;
+
+    // Close mobile menu when clicking outside
+    document.addEventListener('click', function(e) {
+        const sidebar = document.querySelector('.sidebar');
+        const menuBtn = document.querySelector('.mobile-menu-btn');
+        if (window.innerWidth <= 980 && !sidebar.contains(e.target) && !menuBtn.contains(e.target)) {
+            sidebar.classList.remove('mobile-open');
+        }
+    });
+
+    // ==========================================
+    // AUDIT LOGGING SYSTEM
+    // ==========================================
+    window.logAuditEvent = async function(action, actionType, module, description, additionalData = {}) {
+        try {
+            const user = auth.currentUser;
+            if (!user) {
+                console.warn("No authenticated user for audit log");
+                return;
+            }
+
+            const userDoc = await getDoc(doc(db, "users", user.uid));
+            if (!userDoc.exists()) {
+                console.warn("User document not found for audit log");
+                return;
+            }
+            
+            const userData = userDoc.data();
+
+            const logData = {
+                timestamp: serverTimestamp(),
+                userId: user.uid,
+                userName: userData.name || `${userData.firstName || ""} ${userData.lastName || ""}`.trim() || "Unknown User",
+                userRole: userData.position || userData.role || "User",
+                action: action,
+                actionType: (actionType || 'edit').toLowerCase(),
+                module: module || 'System',
+                description: description || 'No description provided',
+                beforeValue: additionalData.beforeValue || null,
+                afterValue: additionalData.afterValue || null,
+                ...additionalData
+            };
+
+            await addDoc(collection(db, "auditLogs"), logData);
+            console.log("✅ Audit log created:", logData);
+
+        } catch (error) {
+            console.error("❌ Error logging audit event:", error);
+        }
+    };
+
+    // ==========================================
+    // NOTIFICATION SYSTEM - IMPROVED VERSION
+    // ==========================================
+    async function setupRealtimeNotifications() {
+        if (!localStorage.getItem('notifications')) {
+            localStorage.setItem('notifications', '[]');
+        }
+
+        let allNotifications = [];
+
+        // LISTEN TO REPORTS
+        const reportsRef = collection(db, "reports");
+        const reportsQuery = query(reportsRef, orderBy("createdAt", "desc"), limit(50));
+
+        onSnapshot(reportsQuery, (snapshot) => {
+            const reportNotifications = [];
+            
+            snapshot.forEach((docSnap) => {
+                const data = docSnap.data();
+                
+                let timestamp;
+                if (data.createdAt && typeof data.createdAt.toDate === 'function') {
+                    timestamp = data.createdAt.toDate();
+                } else if (data.timestamp && typeof data.timestamp === 'string') {
+                    timestamp = new Date(data.timestamp.replace(' ', 'T'));
+                } else if (data.createdAt) {
+                    timestamp = new Date(data.createdAt);
+                } else {
+                    timestamp = new Date();
+                }
+                
+                const category = data.category || 'Report';
+                const issue = data.issue || '';
+                const barangay = data.barangay || data.userBarangay || 'Unknown Location';
+                const status = data.status || 'Pending';
+                const firstName = data.firstName || 'User';
+                
+                let title = `New ${category} Report`;
+                let message = `${firstName} reported ${issue} in Brgy. ${barangay}`;
+                
+                if (status.toLowerCase() === 'repaired' || status.toLowerCase() === 'completed') {
+                    title = `✓ ${category} Completed`;
+                    message = `${issue} in Brgy. ${barangay} has been ${status.toLowerCase()}`;
+                } else if (status.toLowerCase() === 'ongoing') {
+                    title = `⚙ ${category} In Progress`;
+                    message = `${issue} in Brgy. ${barangay} is now ${status.toLowerCase()}`;
+                }
+                
+                reportNotifications.push({
+                    id: 'report_' + docSnap.id,
+                    type: 'report',
+                    title: title,
+                    message: message,
+                    timestamp: timestamp.toISOString(),
+                    read: false,
+                    status: status,
+                    category: category,
+                    barangay: barangay,
+                    data: data
+                });
+            });
+
+            allNotifications = [...reportNotifications, ...allNotifications.filter(n => n.type === 'user')];
+            allNotifications.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            
+            const existingNotifications = JSON.parse(localStorage.getItem('notifications') || '[]');
+            allNotifications = allNotifications.map(notification => {
+                const existing = existingNotifications.find(n => n.id === notification.id);
+                if (existing) {
+                    notification.read = existing.read;
+                }
+                return notification;
+            });
+            
+            localStorage.setItem('notifications', JSON.stringify(allNotifications));
+            updateNotificationUI();
+        });
+
+        // LISTEN TO USERS
+        const usersRef = collection(db, "users");
+        const usersQuery = query(usersRef, orderBy("createdAt", "desc"), limit(50));
+
+        onSnapshot(usersQuery, (snapshot) => {
+            const userNotifications = [];
+            
+            snapshot.forEach((docSnap) => {
+                const data = docSnap.data();
+                
+                let timestamp;
+                if (data.createdAt && typeof data.createdAt === 'number') {
+                    timestamp = new Date(data.createdAt);
+                } else if (data.createdAt && typeof data.createdAt.toDate === 'function') {
+                    timestamp = data.createdAt.toDate();
+                } else {
+                    timestamp = new Date();
+                }
+                
+                const fullName = data.fullName || `${data.firstName || ''} ${data.surname || ''}`.trim() || 'New User';
+                const position = data.position || 'User';
+                const barangay = data.barangay || 'Unknown Barangay';
+                const status = data.status || 'active';
+                
+                let title = `✓ New User Active`;
+                let message = `${fullName} (${position}) from Brgy. ${barangay}`;
+                
+                if (status === 'inactive') {
+                    title = `User Deactivated`;
+                    message = `${fullName} account is now inactive`;
+                }
+                
+                userNotifications.push({
+                    id: 'user_' + docSnap.id,
+                    type: 'user',
+                    title: title,
+                    message: message,
+                    timestamp: timestamp.toISOString(),
+                    read: false,
+                    status: status,
+                    position: position,
+                    barangay: barangay,
+                    data: data
+                });
+            });
+
+            allNotifications = [...allNotifications.filter(n => n.type === 'report'), ...userNotifications];
+            allNotifications.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            
+            const existingNotifications = JSON.parse(localStorage.getItem('notifications') || '[]');
+            allNotifications = allNotifications.map(notification => {
+                const existing = existingNotifications.find(n => n.id === notification.id);
+                if (existing) {
+                    notification.read = existing.read;
+                }
+                return notification;
+            });
+            
+            localStorage.setItem('notifications', JSON.stringify(allNotifications));
+            updateNotificationUI();
+        });
+
+        console.log("✅ Notifications active");
+    }
+
+    function updateNotificationUI() {
+        const notificationsStr = localStorage.getItem('notifications') || '[]';
+        let notifications = [];
+        
+        try {
+            notifications = JSON.parse(notificationsStr);
+        } catch (e) {
+            console.error('Error parsing notifications:', e);
+            notifications = [];
+        }
+        
+        const activeFilterBtn = document.querySelector('.filter-btn.active');
+        const activeFilter = activeFilterBtn ? activeFilterBtn.dataset.filter : 'all';
+        let filteredNotifications = filterNotifications(notifications, activeFilter);
+        
+        const unreadCount = notifications.filter(n => n && n.read === false).length;
+        const badge = document.getElementById('notificationBadge');
+        
+        if (badge) {
+            badge.textContent = unreadCount;
+            if (unreadCount > 0) {
+                badge.classList.add('show');
+            } else {
+                badge.classList.remove('show');
+            }
+        }
+        
+        const notificationList = document.getElementById('notificationList');
+        
+        if (!notificationList) return;
+        
+        if (filteredNotifications.length === 0) {
+            notificationList.innerHTML = '<div class="notification-empty">No notifications</div>';
+            return;
+        }
+        
+        notificationList.innerHTML = filteredNotifications.map(notification => {
+            if (!notification) return '';
+            
+            const timeAgo = getTimeAgo(notification.timestamp);
+            const unreadClass = notification.read ? '' : 'unread';
+            const title = notification.title || 'Notification';
+            const message = notification.message || 'No details';
+            const id = notification.id || '';
+            
+            let iconClass = 'report';
+            let iconName = 'fa-exclamation-triangle';
+            
+            if (notification.type === 'user') {
+                iconClass = 'user';
+                iconName = notification.status === 'inactive' ? 'fa-user-slash' : 'fa-user-plus';
+            } else if (notification.type === 'report') {
+                const status = (notification.status || '').toLowerCase();
+                if (status === 'repaired' || status === 'completed') {
+                    iconName = 'fa-check-circle';
+                } else if (status === 'ongoing') {
+                    iconName = 'fa-tools';
+                }
+            }
+            
+            return `
+                <div class="notification-item ${unreadClass}" data-id="${id}">
+                    <div class="notification-icon ${iconClass}">
+                        <i class="fa ${iconName}"></i>
+                    </div>
+                    <div class="notification-content">
+                        <p><strong>${title}</strong></p>
+                        <p>${message}</p>
+                        <div class="time">${timeAgo}</div>
+                    </div>
+                </div>
+            `;
+        }).filter(html => html !== '').join('');
+        
+        document.querySelectorAll('.notification-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const id = item.dataset.id;
+                if (id) markAsRead(id);
+            });
+        });
+    }
+
+    function filterNotifications(notifications, filter) {
+        const now = new Date();
+        const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+        
+        switch(filter) {
+            case 'report':
+                return notifications.filter(n => n.type === 'report');
+            case 'user':
+                return notifications.filter(n => n.type === 'user');
+            case '24h':
+                return notifications.filter(n => new Date(n.timestamp) > oneDayAgo);
+            default:
+                return notifications;
+        }
+    }
+
+    function markAsRead(notificationId) {
+        const notificationsStr = localStorage.getItem('notifications') || '[]';
+        let notifications = JSON.parse(notificationsStr);
+        
+        const notification = notifications.find(n => n.id === notificationId);
+        if (notification) {
+            notification.read = true;
+            localStorage.setItem('notifications', JSON.stringify(notifications));
+            updateNotificationUI();
+        }
+    }
+
+    function markAllAsRead() {
+        const notificationsStr = localStorage.getItem('notifications') || '[]';
+        let notifications = JSON.parse(notificationsStr);
+        
+        notifications.forEach(n => n.read = true);
+        localStorage.setItem('notifications', JSON.stringify(notifications));
+        updateNotificationUI();
+    }
+
+    function clearAllNotifications() {
+        if (confirm('Are you sure you want to clear all notifications?')) {
+            localStorage.setItem('notifications', '[]');
+            updateNotificationUI();
+        }
+    }
+
+    function getTimeAgo(date) {
+        if (!date) return 'Recently';
+        
+        const dateObj = typeof date === 'string' ? new Date(date) : date;
+        if (isNaN(dateObj.getTime())) return 'Recently';
+        
+        const seconds = Math.floor((new Date() - dateObj) / 1000);
+        if (seconds < 0) return 'Just now';
+        
+        const intervals = {
+            year: 31536000,
+            month: 2592000,
+            week: 604800,
+            day: 86400,
+            hour: 3600,
+            minute: 60
+        };
+        
+        for (const [unit, secondsInUnit] of Object.entries(intervals)) {
+            const interval = Math.floor(seconds / secondsInUnit);
+            if (interval >= 1) {
+                return `${interval} ${unit}${interval > 1 ? 's' : ''} ago`;
+            }
+        }
+        
+        return 'Just now';
+    }
+
+    function initNotificationListeners() {
+        const notificationBell = document.getElementById('notificationBell');
+        const notificationMenu = document.getElementById('notificationMenu');
+        const profileToggle = document.getElementById('profileToggle');
+        const dropdownMenu = document.getElementById('dropdownMenu');
+
+        if (notificationBell && notificationMenu) {
+            notificationBell.addEventListener('click', (e) => {
+                e.stopPropagation();
+                notificationMenu.classList.toggle('show');
+                if (dropdownMenu) dropdownMenu.classList.remove('show');
+            });
+        }
+
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                updateNotificationUI();
+            });
+        });
+
+        const markAllBtn = document.getElementById('markAllReadBtn');
+        if (markAllBtn) {
+            markAllBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                markAllAsRead();
+            });
+        }
+
+        const clearBtn = document.getElementById('clearNotificationsBtn');
+        if (clearBtn) {
+            clearBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                clearAllNotifications();
+            });
+        }
+
+        if (profileToggle && dropdownMenu) {
+            profileToggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                dropdownMenu.classList.toggle('show');
+                if (notificationMenu) notificationMenu.classList.remove('show');
+            });
+        }
+
+        window.addEventListener('click', (e) => {
+            if (dropdownMenu && !e.target.closest('.profile-dropdown')) {
+                dropdownMenu.classList.remove('show');
+            }
+            if (notificationMenu && !e.target.closest('.notification-menu') && e.target !== notificationBell) {
+                notificationMenu.classList.remove('show');
+            }
+        });
+    }
+
+    // ==========================================
+    // CALENDAR SYSTEM
+    // ==========================================
+    function previousMonth() {
+        selectedMonth--;
+        if (selectedMonth < 0) {
+            selectedMonth = 11;
+            selectedYear--;
+        }
+        renderCalendar();
+    }
+    window.previousMonth = previousMonth;
+
+    function nextMonth() {
+        selectedMonth++;
+        if (selectedMonth > 11) {
+            selectedMonth = 0;
+            selectedYear++;
+        }
+        renderCalendar();
+    }
+    window.nextMonth = nextMonth;
+
+    function formatDateForComparison(date) {
+        if (!date) return '';
+        const d = date instanceof Date ? date : (date.toDate ? date.toDate() : new Date(date));
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function renderCalendar() {
+        const firstDay = new Date(selectedYear, selectedMonth, 1);
+        const lastDay = new Date(selectedYear, selectedMonth + 1, 0);
+        const prevLastDay = new Date(selectedYear, selectedMonth, 0);
+        const firstDayIndex = firstDay.getDay();
+        const lastDayIndex = lastDay.getDay();
+        const nextDays = 7 - lastDayIndex - 1;
+        const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        
+        const monthYearEl = document.getElementById('currentMonthYear');
+        if (monthYearEl) {
+            monthYearEl.textContent = `${months[selectedMonth]} ${selectedYear}`;
+        }
+        
+        let days = '';
+        
+        for (let x = firstDayIndex; x > 0; x--) {
+            days += `<div class="calendar-day other-month"><div class="calendar-day-number">${prevLastDay.getDate() - x + 1}</div></div>`;
+        }
+        
+        for (let i = 1; i <= lastDay.getDate(); i++) {
+            const isToday = i === currentDate.getDate() && selectedMonth === currentDate.getMonth() && selectedYear === currentDate.getFullYear();
+            const currentDateStr = `${selectedYear}-${String(selectedMonth + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
+            
+            const eventsForDay = ongoingReports.filter(report => {
+                const start = formatDateForComparison(report.startDate);
+                const end = formatDateForComparison(report.endDate);
+                return currentDateStr >= start && currentDateStr <= end;
+            });
+            
+            let eventHTML = '';
+            if (eventsForDay.length > 0) {
+                eventHTML = '<div class="event-indicators">';
+                if (eventsForDay.length === 1) {
+                    const report = eventsForDay[0];
+                    const start = formatDateForComparison(report.startDate);
+                    const end = formatDateForComparison(report.endDate);
+                    let dotClass = 'event-dot';
+                    if (currentDateStr === start) {
+                        dotClass += ' start';
+                    } else if (currentDateStr === end) {
+                        dotClass += ' end';
+                    } else {
+                        dotClass += ' ongoing';
+                    }
+                    eventHTML += `<div class="${dotClass}" onclick="showDayEvents(event,'${currentDateStr}')" title="${report.projectName}"></div>`;
+                } else {
+                    eventHTML += `<div class="event-count-badge" onclick="showDayEvents(event,'${currentDateStr}')" title="View ${eventsForDay.length} inspections">${eventsForDay.length}</div>`;
+                }
+                eventHTML += '</div>';
+            }
+            
+            days += `<div class="calendar-day ${isToday ? 'today' : ''}" onclick="showDayEvents(event,'${currentDateStr}')"><div class="calendar-day-number">${i}</div>${eventHTML}</div>`;
+        }
+        
+        for (let j = 1; j <= nextDays; j++) {
+            days += `<div class="calendar-day other-month"><div class="calendar-day-number">${j}</div></div>`;
+        }
+        
+        const calendarDaysEl = document.getElementById('calendarDays');
+        if (calendarDaysEl) {
+            calendarDaysEl.innerHTML = days;
+        }
+    }
+
+    window.showDayEvents = function(event, dateStr) {
+        event.stopPropagation();
+        
+        const eventsForDay = ongoingReports.filter(report => {
+            const start = formatDateForComparison(report.startDate);
+            const end = formatDateForComparison(report.endDate);
+            return dateStr >= start && dateStr <= end;
+        });
+        
+        if (eventsForDay.length === 0) return;
+        
+        const dateObj = new Date(dateStr);
+        const formattedDate = dateObj.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        
+        const titleEl = document.getElementById('dayEventsTitle');
+        if (titleEl) {
+            titleEl.textContent = `Inspections on ${formattedDate}`;
+        }
+        
+        const dayEventsBody = document.getElementById('dayEventsBody');
+        if (dayEventsBody) {
+            dayEventsBody.innerHTML = eventsForDay.map(report => {
+                const start = formatDateForComparison(report.startDate);
+                const end = formatDateForComparison(report.endDate);
+                
+                let statusBadge = '';
+                if (dateStr === start) {
+                    statusBadge = '<span class="status-badge start">Start Date</span>';
+                } else if (dateStr === end) {
+                    statusBadge = '<span class="status-badge end">End Date</span>';
+                } else {
+                    statusBadge = '<span class="status-badge ongoing">Ongoing</span>';
+                }
+                
+                const imageHTML = report.imageUrl ? `<img src="${report.imageUrl}" class="event-card-image" alt="${report.projectName}"/>` : '';
+                
+                return `
+                    <div class="event-card">
+                        <div class="event-card-header">
+                            <h3 class="event-card-title">${report.projectName}</h3>
+                            <div class="event-card-status">${statusBadge}</div>
+                        </div>
+                        
+                        <div class="event-card-details">
+                            <div class="event-detail">
+                                <span class="event-detail-label"><i class="fa fa-map-marker-alt"></i> Barangay</span>
+                                <span class="event-detail-value">${report.barangay}</span>
+                            </div>
+                            
+                            <div class="event-detail">
+                                <span class="event-detail-label"><i class="fa fa-dollar-sign"></i> Budget</span>
+                                <span class="event-detail-value">${report.allocatedBudget}</span>
+                            </div>
+                            
+                            <div class="event-detail">
+                                <span class="event-detail-label"><i class="fa fa-hard-hat"></i> Contractor</span>
+                                <span class="event-detail-value">${report.contractor}</span>
+                            </div>
+                            
+                            <div class="event-detail">
+                                <span class="event-detail-label"><i class="fa fa-truck"></i> Supplier</span>
+                                <span class="event-detail-value">${report.supplier}</span>
+                            </div>
+                        </div>
+                        
+                        ${imageHTML}
+                        
+                        <div class="event-card-dates">
+                            <span><i class="fa fa-calendar-day"></i> Start: ${new Date(report.startDate).toLocaleDateString()}</span>
+                            <span><i class="fa fa-calendar-check"></i> End: ${new Date(report.endDate).toLocaleDateString()}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        const modal = document.getElementById('dayEventsModal');
+        if (modal) {
+            modal.classList.add('show');
+        }
+    };
+
+    window.closeDayEventsModal = function() {
+        const modal = document.getElementById('dayEventsModal');
+        if (modal) {
+            modal.classList.remove('show');
+        }
+    };
+
+    async function loadOngoingReports() {
+        try {
+            const reportsRef = collection(db, 'reports');
+            const q = query(reportsRef, where('status', '==', 'Ongoing'));
+            
+            onSnapshot(q, async (snapshot) => {
+                ongoingReports = [];
+                let eventCount = 0;
+                
+                for (const docSnap of snapshot.docs) {
+                    const data = docSnap.data();
+                    if (data.startDate && data.endDate) {
+                        const startDate = data.startDate.toDate ? data.startDate.toDate() : new Date(data.startDate);
+                        const endDate = data.endDate.toDate ? data.endDate.toDate() : new Date(data.endDate);
+                        
+                        let imageUrl = '';
+                        if (data.incidentImage || data.imageUrl || data.image) {
+                            const imagePath = data.incidentImage || data.imageUrl || data.image;
+                            if (imagePath.startsWith('http')) {
+                                imageUrl = imagePath;
+                            } else {
+                                try {
+                                    imageUrl = await getDownloadURL(ref(storage, imagePath));
+                                } catch (err) {
+                                    console.error("Error loading image:", err);
+                                }
+                            }
+                        }
+                        
+                        ongoingReports.push({
+                            id: docSnap.id,
+                            startDate: startDate,
+                            endDate: endDate,
+                            projectName: data.projectName || 'Unnamed Project',
+                            barangay: data.barangay || 'N/A',
+                            contractor: data.contractor || 'N/A',
+                            supplier: data.supplier || 'N/A',
+                            allocatedBudget: data.allocatedBudget || 'N/A',
+                            imageUrl: imageUrl
+                        });
+                        eventCount++;
+                    }
+                }
+                
+                renderCalendar();
+                
+                const syncStatus = document.getElementById('syncStatus');
+                if (syncStatus) {
+                    syncStatus.innerHTML = `<i class="fa fa-check-circle" style="color:#1cc88a"></i> Auto-synced ${eventCount} ongoing inspection${eventCount !== 1 ? 's' : ''} - Last updated: ${new Date().toLocaleTimeString()}`;
+                }
+            });
+        } catch (err) {
+            console.error("Error loading ongoing reports:", err);
+            const syncStatus = document.getElementById('syncStatus');
+            if (syncStatus) {
+                syncStatus.innerHTML = `<i class="fa fa-exclamation-circle" style="color:#d9534f"></i> Error syncing calendar`;
+            }
+        }
+    }
+
+    // ==========================================
+    // PROFILE EDIT MODAL
+    // ==========================================
+    window.openEditModal = function() {
+        if (window.logAuditEvent) {
+            window.logAuditEvent(
+                "Opened Profile Edit Modal",
+                "view",
+                "System",
+                "Opened profile edit modal to update personal information"
+            );
+        }
+        const editModal = document.getElementById("editModal");
+        if (editModal) {
+            editModal.style.display = "flex";
+        }
+    };
+
+    window.closeEditModal = function() {
+        const editModal = document.getElementById("editModal");
+        if (editModal) {
+            editModal.style.display = "none";
+        }
+    };
+
+    window.saveEdit = async function() {
+        if (!currentUser) {
+            alert("No user logged in");
+            return;
+        }
+        
+        const uid = currentUser.uid;
+        const userRef = doc(db, "users", uid);
+        const saveBtn = document.getElementById("saveBtn");
+        
+        const updated = {
+            name: document.getElementById("editName").value.trim(),
+            ID: document.getElementById("editID").value.trim(),
+            email: document.getElementById("editEmail").value.trim(),
+            phone: document.getElementById("editPhone").value.trim(),
+            address: document.getElementById("editAddress").value.trim(),
+            gender: document.getElementById("editGender").value.trim()
+        };
+        
+        if (!updated.name) {
+            alert("Name is required");
+            return;
+        }
+        
+        try {
+            const oldDoc = await getDoc(userRef);
+            const oldData = oldDoc.data();
+            
+            if (saveBtn) {
+                saveBtn.disabled = true;
+                saveBtn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Saving...';
+            }
+            
+            await updateDoc(userRef, updated);
+            
+            const changes = [];
+            if (oldData.name !== updated.name) changes.push(`Name: "${oldData.name}" → "${updated.name}"`);
+            if (oldData.ID !== updated.ID) changes.push(`ID: "${oldData.ID}" → "${updated.ID}"`);
+            if (oldData.email !== updated.email) changes.push(`Email: "${oldData.email}" → "${updated.email}"`);
+            if (oldData.phone !== updated.phone) changes.push(`Phone: "${oldData.phone}" → "${update.phone}");             if (oldData.address !== updated.address) changes.push(Address: "oldData.address"→"{oldData.address}" → "
+oldData.address"→"{updated.address}"
+);             if (oldData.gender !== updated.gender) changes.push(Gender: "oldData.gender"→"{oldData.gender}" → "
+oldData.gender"→"{updated.gender}"`);
+
+        if (window.logAuditEvent && changes.length > 0) {
+            await window.logAuditEvent(
+                "Profile Updated",
+                "edit",
+                "System",
+                `Updated own profile: ${changes.join(", ")}`,
+                {
+                    changes: changes.join(", "),
+                    beforeValue: JSON.stringify(oldData),
+                    afterValue: JSON.stringify(updated)
+                }
+            );
+        }
+        
+        alert("Profile updated successfully!");
+        closeEditModal();
+    } catch (err) {
+        console.error("Error details:", err);
+        alert("Error updating profile: " + err.message);
+    } finally {
+        if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = '<i class="fa fa-save"></i> Save Changes';
+        }
+    }
+};
+
+// Close modal when clicking outside
+window.addEventListener("click", (e) => {
+    const editModal = document.getElementById("editModal");
+    const dayEventsModal = document.getElementById('dayEventsModal');
+    
+    if (e.target === editModal) {
+        closeEditModal();
+    }
+    if (e.target === dayEventsModal) {
+        closeDayEventsModal();
+    }
+});
+
+// ==========================================
+// LOGOUT HANDLER
+// ==========================================
+async function handleLogout() {
+    try {
+        if (window.logAuditEvent) {
+            await window.logAuditEvent(
+                "Logged Out",
+                "logout",
+                "Authentication",
+                "Admin logged out from the system"
+            );
+        }
+        
+        await signOut(auth);
+        window.location.href = "login.html";
+    } catch (err) {
+        alert("Error logging out: " + err.message);
+    }
+}
+
+const logoutBtn = document.getElementById("logoutBtn");
+if (logoutBtn) {
+    logoutBtn.addEventListener("click", handleLogout);
+}
+
+// ==========================================
+// AUTHENTICATION & USER DATA
+// ==========================================
+onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+        console.warn("No user logged in.");
+        window.location.href = "login.html";
+        return;
+    }
+    console.log("User authenticated:", user.uid);
+    currentUser = user;
+    window.currentUser = user;
+    
+    try {
+        const userRef = doc(db, 'users', user.uid);
+        await updateDoc(userRef, { lastLogin: serverTimestamp() });
+        console.log("Last login updated");
+        
+        if (!window.dashboardPageLogged) {
+            window.dashboardPageLogged = true;
+            if (window.logAuditEvent) {
+                await window.logAuditEvent(
+                    "Viewed Profile",
+                    "view",
+                    "System",
+                    "Accessed admin profile page"
+                );
+            }
+        }
+    } catch (err) {
+        console.error("Error updating last login:", err);
+    }
+    
+    const userDocRef = doc(db, 'users', user.uid);
+    onSnapshot(userDocRef, docSnap => {
+        if (!docSnap.exists()) {
+            console.error("User document not found!");
+            return;
+        }
+        
+        const data = docSnap.data();
+        console.log("User data loaded:", data);
+        
+        let fullName = "User";
+        if (data.firstName && data.lastName) {
+            fullName = `${data.firstName} ${data.lastName}`;
+        } else if (data.name) {
+            fullName = data.name;
+        } else if (data.firstName) {
+            fullName = data.firstName;
+        }
+        
+        const elements = {
+            displayName: fullName,
+            displayRole: data.position || data.role || "Admin",
+            accountType: data.position || data.role || "Admin"
+        };
+        
+        Object.keys(elements).forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = elements[id];
+        });
+        
+        const photoURL = data.photoURL || "image.png";
+        const photoElements = ["profilePic"];
+        photoElements.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.src = photoURL;
+                el.onerror = function() {
+                    this.src = "image.png";
+                };
+            }
+        });
+        
+        const fields = {
+            cardName: fullName,
+            cardID: data.ID || data.id || "",
+            cardEmail: data.email || user.email,
+            cardPhone: data.phone || "",
+            cardAddress: data.address || data.barangay || "",
+            cardGender: data.gender || "",
+            editName: fullName,
+            editID: data.ID || data.id || "",
+            editEmail: data.email || user.email,
+            editPhone: data.phone || "",
+            editAddress: data.address || data.barangay || "",
+            editGender: data.gender || ""
+        };
+        
+        Object.keys(fields).forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = fields[id];
+        });
+        
+        if (data.createdAt) {
+            const date = data.createdAt.toDate ? data.createdAt.toDate() : new Date(data.createdAt);
+            const el = document.getElementById("registeredAt");
+            if (el) el.textContent = date.toLocaleDateString();
+        }
+        
+        if (data.lastLogin) {
+            const date = data.lastLogin.toDate ? data.lastLogin.toDate() : new Date(data.lastLogin);
+            const el = document.getElementById("lastLogin");
+            if (el) el.textContent = date.toLocaleString();
+        }
+        
+        console.log("UI updated successfully");
+    }, error => {
+        console.error("Error in user snapshot:", error);
+    });
+    
+    try {
+        initNotificationListeners();
+        await setupRealtimeNotifications();
+        console.log("Notifications setup complete");
+    } catch (err) {
+        console.error("Error setting up notifications:", err);
+    }
+    
+    try {
+        await loadOngoingReports();
+        console.log("Calendar loaded");
+    } catch (err) {
+        console.error("Error loading calendar:", err);
+    }
+});
+</script>
+</body>
+</html>

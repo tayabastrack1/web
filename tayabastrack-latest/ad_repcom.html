@@ -1,0 +1,2537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Manage Reports | TayabaStrack Admin</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Segoe UI', Tahoma, sans-serif;display:flex;min-height:100vh;background:#f5f7fb;color:#333;overflow:hidden}
+    
+    /* SIDEBAR - IMPROVED VERSION */
+    .sidebar{width:250px;min-width:250px;background:#004aad;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:1rem 0;position:fixed;top:0;left:0;bottom:0;z-index:50;height:100vh;overflow-y:auto;transition:left 0.3s ease}
+    .sidebar-header{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:2rem;padding:0 1rem}
+    .sidebar-header img{width:50px;height:50px;object-fit:contain}
+    .sidebar-header h2{font-size:1.2rem;margin:0;font-weight:600}
+    .sidebar-menu{list-style:none;padding-left:0;margin:0}
+    .sidebar-menu li{margin:0.5rem 0}
+    .sidebar-menu a{display:flex;align-items:center;gap:10px;padding:0.8rem 1.5rem;color:#fff;text-decoration:none;transition:background .2s;border-left:4px solid transparent}
+    .sidebar-menu a:hover,.sidebar-menu li.active a{background:#0756cc;border-left:4px solid #042f68}
+    .sidebar-menu a i{width:20px;text-align:center;font-size:1rem}
+    .sidebar-footer{text-align:center;padding:1rem;border-top:1px solid rgba(255,255,255,0.2);margin-top:auto}
+    .logout-btn{background-color:#d9534f;color:#fff;border:none;padding:0.6rem 1.2rem;border-radius:6px;cursor:pointer;font-weight:500;transition:background 0.3s;width:100%;display:flex;align-items:center;justify-content:center;gap:8px}
+    .logout-btn:hover{background-color:#c9302c}
+    
+    /* Submenu Styling */
+    .sidebar-submenu {
+      list-style: none;
+      padding-left: 0;
+      margin: 0;
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.3s ease;
+      background: rgba(0, 0, 0, 0.1);
+    }
+    .sidebar-submenu.open {
+      max-height: 500px;
+    }
+    .sidebar-submenu li {
+      margin: 0;
+    }
+    .sidebar-submenu a {
+      padding: 0.6rem 1.5rem 0.6rem 3rem !important;
+      font-size: 0.9rem;
+      border-left: 4px solid transparent;
+    }
+    .sidebar-submenu li.active a {
+      background: #042f68;
+      border-left: 4px solid #fff;
+    }
+    .has-submenu > a {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .has-submenu > a .fa-chevron-down {
+      transition: transform 0.3s ease;
+      margin-left: auto;
+    }
+    
+    /* NAVBAR */
+    .navbar{position:fixed;top:0;left:250px;right:0;height:64px;display:flex;justify-content:space-between;align-items:center;padding:0 24px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.05);z-index:40;transition:left 0.3s ease}
+    .navbar h1{font-size:1.4rem;color:#004aad;margin:0}
+    .navbar-left{display:flex;align-items:center;gap:1rem}
+    .mobile-menu-btn{display:none;background:none;border:none;color:#004aad;font-size:1.5rem;cursor:pointer;padding:0.5rem}
+    .profile{display:flex;align-items:center;gap:1rem}
+    .fa-bell{font-size:1.2rem;position:relative;cursor:pointer;color:#333}
+    .badge{background:red;color:#fff;font-size:.7rem;border-radius:50%;padding:3px 6px;position:absolute;top:-8px;right:-8px;display:none;min-width:18px;text-align:center}
+    .badge.show{display:flex;align-items:center;justify-content:center}
+    
+    /* Notification Menu */
+    .notification-menu{display:none;position:absolute;top:120%;right:0;background:#fff;border:1px solid #ddd;border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,0.15);width:340px;max-height:420px;overflow:hidden;z-index:1000;font-family:"Segoe UI", Tahoma, sans-serif;animation:fadeIn 0.2s ease-in-out}
+    .notification-menu.show{display:block}
+    .notification-header{padding:0.9rem 1rem;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center;background:#f9f9f9}
+    .notification-header h3{font-size:1rem;color:#333;margin:0;font-weight:600}
+    .notification-actions{display:flex;gap:0.5rem;align-items:center}
+    .action-icon-btn{background:none;border:none;color:#666;cursor:pointer;font-size:1rem;padding:0.3rem;transition:color 0.2s ease;display:flex;align-items:center;justify-content:center}
+    .action-icon-btn:hover{color:#004aad}
+    .action-icon-btn i{font-size:0.95rem}
+    
+    .notification-filters{display:flex;justify-content:space-between;gap:0.5rem;padding:0.5rem 1rem;border-bottom:1px solid #eee;background:#fafafa}
+    .filter-btn{flex:1;padding:0.4rem 0.6rem;font-size:0.8rem;background:#f2f2f2;border:1px solid #ddd;border-radius:6px;cursor:pointer;transition:all 0.25s ease;color:#333}
+    .filter-btn:hover{background:#004aad;color:#fff}
+    .filter-btn.active{background:#004aad;color:#fff;border-color:#004aad}
+    
+    .notification-list{max-height:300px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#ccc transparent}
+    .notification-list::-webkit-scrollbar{width:6px}
+    .notification-list::-webkit-scrollbar-thumb{background:#ccc;border-radius:10px}
+    .notification-list::-webkit-scrollbar-track{background:transparent}
+    .notification-item{padding:0.8rem 1rem;border-bottom:1px solid #f0f0f0;display:flex;gap:0.8rem;align-items:flex-start;transition:background 0.2s;position:relative}
+    .notification-item:hover{background:#f5f7ff}
+    .notification-item.unread{background:#f0f7ff}
+    .notification-item.unread::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:4px;height:60%;background:#004aad;border-radius:0 4px 4px 0}
+    .notification-icon{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:1rem}
+    .notification-icon.user{background:#e3f2fd;color:#1976d2}
+    .notification-icon.report{background:#fff3e0;color:#f57c00}
+    .notification-content{flex:1}
+    .notification-content p{margin:0;font-size:0.86rem;color:#333;line-height:1.3}
+    .notification-content .time{color:#999;font-size:0.75rem;margin-top:0.25rem}
+    .notification-empty{padding:2rem;text-align:center;color:#999;font-size:0.9rem}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+    
+    .profile-dropdown{position:relative;display:flex;align-items:center;gap:.5rem;cursor:pointer;padding:0.5rem;border-radius:8px;transition:background 0.2s}
+    .profile-dropdown:hover{background:#f5f7fb}
+    .avatar{width:35px;height:35px;border-radius:50%;object-fit:cover;border:2px solid #004aad}
+    .username{font-weight:500;color:#333}
+    .dropdown-menu{display:none;position:absolute;top:120%;right:0;background:#fff;border:1px solid #ddd;border-radius:6px;box-shadow:0 4px 8px rgba(0,0,0,.15);min-width:200px;z-index:1000}
+    .dropdown-menu.show{display:block}
+    .dropdown-menu a{display:block;padding:.6rem 1rem;text-decoration:none;color:#333;font-size:.9rem;transition:background 0.2s}
+    .dropdown-menu a:hover{background:#f0f0f0;color:#004aad}
+    .dropdown-menu a i{margin-right:8px;width:20px;text-align:center}
+    
+    /* MAIN CONTENT */
+    .main{margin-left:250px;margin-top:64px;flex:1;display:block;padding:20px 28px;height:calc(100vh - 64px);overflow-y:auto;overflow-x:hidden;transition:margin-left 0.3s ease}
+    .reports-section{padding-bottom:40px;max-width:100%}
+    .report-box{background:#fff;border-radius:10px;padding:16px;margin-bottom:1rem;box-shadow:0 6px 18px rgba(0,0,0,0.04);overflow:visible}
+    .report-box-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:12px}
+    .report-box-header h2{color:#004aad;font-size:1.05rem}
+    
+    /* FILTER CONTROLS */
+    .filter-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;padding:12px;background:#f8f9fa;border-radius:8px}
+    .filter-group{display:flex;align-items:center;gap:8px}
+    .filter-group label{font-weight:600;color:#333;font-size:0.9rem;white-space:nowrap}
+    .filter-select{padding:0.5rem 0.8rem;border:1px solid #e0e0e0;border-radius:6px;font-size:0.9rem;background:#fff;cursor:pointer;min-width:160px}
+    .filter-select:focus{outline:none;border-color:#004aad}
+    .clear-filters-btn{padding:0.5rem 1rem;background:#d9534f;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:0.85rem;font-weight:600;transition:background 0.3s}
+    .clear-filters-btn:hover{background:#c9302c}
+    .active-filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+    .filter-tag{background:#004aad;color:#fff;padding:4px 10px;border-radius:16px;font-size:0.8rem;display:inline-flex;align-items:center;gap:6px}
+    .filter-tag i{cursor:pointer;font-size:0.7rem}
+    
+    .report-actions input{padding:.4rem .75rem;border:1px solid #e0e0e0;border-radius:18px;font-size:.9rem;width:260px}
+    .scroll-hint{background:linear-gradient(135deg,#004aad 0%,#0066cc 100%);color:#fff;padding:8px 12px;border-radius:6px;font-size:0.85rem;text-align:center;margin:10px 0 12px 0;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 2px 8px rgba(0,74,173,0.2);flex-shrink:0}
+    .scroll-hint i{animation:slideHint 2s ease-in-out infinite}
+    @keyframes slideHint{0%,100%{transform:translateX(-4px)}50%{transform:translateX(4px)}}
+    .table-card{overflow-x:auto;overflow-y:hidden;border-radius:10px;background:#fff;padding:8px;box-shadow:0 2px 6px rgba(0,0,0,0.05);scroll-behavior:smooth;position:relative;margin-bottom:0;width:100%}
+    .table-card::-webkit-scrollbar{height:10px}
+    .table-card::-webkit-scrollbar-thumb{background:linear-gradient(135deg,#004aad 0%,#0066cc 100%);border-radius:5px}
+    table{width:100%;border-collapse:collapse;table-layout:auto;min-width:2200px}
+    thead{background:#f5f8fb;color:#333}
+    thead th{font-weight:700;padding:0.7rem 0.75rem;text-align:left;border-bottom:2px solid #e0e0e0;white-space:nowrap}
+    th,td{text-align:left;padding:0.6rem 0.8rem;font-size:0.85rem;border-bottom:1px solid #f0f2f5;overflow:visible;white-space:nowrap}
+    tbody tr:nth-child(even){background:#fbfdff}
+    tbody tr:hover{background:#f1f8ff}
+    .truncate{max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:middle}
+    .status{display:inline-block;padding:.25rem .5rem;border-radius:6px;color:#fff;font-weight:700;font-size:.75rem;min-width:80px;text-align:center}
+    .pending{background:#f6c23e;color:#2b2b2b}
+    .ongoing{background:#36b9cc;color:#fff}
+    .repaired{background:#1cc88a;color:#fff}
+    .completed{background:#1cc88a;color:#fff}
+    .declined{background:#d9534f;color:#fff}
+    
+    /* CATEGORY & ISSUE BADGES */
+    .category-badge, .issue-badge{display:inline-block;padding:0.3rem 0.6rem;border-radius:6px;font-size:0.75rem;font-weight:600;white-space:nowrap}
+    .category-badge{background:#e3f2fd;color:#1565c0;border:1px solid #90caf9}
+    .issue-badge{background:#fff3e0;color:#e65100;border:1px solid #ffb74d}
+        /* ACTION MENU DROPDOWN - FIXED VERSION */
+.action-menu-container {
+  position: relative;
+  display: inline-block;
+}
+
+.action-menu-btn {
+  background: #f8f9fa;
+  border: 1px solid #dee2e6;
+  border-radius: 6px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 16px;
+  color: #495057;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 36px;
+}
+
+.action-menu-btn:hover {
+  background: #e9ecef;
+  border-color: #adb5bd;
+  color: #212529;
+}
+
+.action-menu-btn:active {
+  transform: scale(0.95);
+  background: #dee2e6;
+}
+
+.action-dropdown {
+  position: fixed; /* allows escaping table overflow */
+  background: white;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  min-width: 160px;
+  z-index: 9999;
+  display: none;
+}
+
+.action-dropdown.show {
+  display: block;
+}
+
+.action-option {
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+  font-size: 14px;
+  color: #495057;
+  border-bottom: 1px solid #f1f3f5;
+}
+
+.action-option:first-child {
+  border-radius: 8px 8px 0 0;
+}
+
+.action-option:last-child {
+  border-bottom: none;
+  border-radius: 0 0 8px 8px;
+}
+
+.action-option i {
+  width: 16px;
+  text-align: center;
+  font-size: 14px;
+}
+
+.action-option span {
+  flex: 1;
+  font-weight: 500;
+}
+
+/* Option states */
+.action-option.approve:hover {
+  background: #d1f4e0;
+  color: #28a745;
+}
+
+.action-option.approve i {
+  color: #28a745;
+}
+
+.action-option.decline:hover {
+  background: #ffe5e5;
+  color: #dc3545;
+}
+
+.action-option.decline i {
+  color: #dc3545;
+}
+
+.action-option.edit:hover {
+  background: #e7f3ff;
+  color: #007bff;
+}
+
+.action-option.edit i {
+  color: #007bff;
+}
+
+/* TABLE OVERFLOW FIX */
+.table-container,
+table,
+tbody,
+tr,
+td {
+  overflow: visible !important;
+}
+    .action a{color:#004aad;text-decoration:none;font-weight:700;cursor:pointer;margin-right:8px}
+    .action a.decline{color:#d9534f}
+    td button{padding:0.3rem 0.6rem;border:none;border-radius:4px;cursor:pointer;font-size:0.8rem;margin-right:4px}
+    td button.btn-approve{background:#1cc88a;color:#fff}
+    td button.btn-decline{background:#d9534f;color:#fff}
+    td button.btn-edit{background:#004aad;color:#fff}
+    td button:disabled{background:#ccc;cursor:not-allowed;opacity:0.6}
+    .coords-vertical{display:flex;flex-direction:column;gap:2px;font-size:0.8rem}
+    .coords-vertical span{white-space:nowrap}
+    
+    /* PAGINATION STYLES */
+    .pagination{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:16px;padding:12px}
+    .pagination button{padding:0.5rem 0.8rem;border:1px solid #ddd;background:#fff;color:#004aad;border-radius:6px;cursor:pointer;font-size:0.85rem;font-weight:500;transition:all 0.2s}
+    .pagination button:hover:not(:disabled){background:#004aad;color:#fff}
+    .pagination button:disabled{background:#f5f5f5;color:#999;cursor:not-allowed}
+    .pagination button.active{background:#004aad;color:#fff;border-color:#004aad}
+    .pagination-info{color:#666;font-size:0.85rem;margin:0 8px}
+    
+    .modal{display:none;position:fixed;z-index:2000;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,.45);justify-content:center;align-items:center;padding:18px}
+    .modal-content{background:#fff;width:100%;max-width:980px;border-radius:12px;padding:18px;max-height:92vh;overflow:auto}
+    .modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+    .modal-header h2{color:#004aad;font-size:1.1rem;margin:0}
+    .close-btn{background:none;border:none;font-size:1.2rem;cursor:pointer;color:#444}
+    .modal-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    .modal-row{display:flex;flex-direction:column}
+    .modal-row label{font-weight:700;font-size:.9rem;margin-bottom:6px;color:#333}
+    .modal-row input[type="text"],.modal-row input[type="number"],.modal-row input[type="date"],.modal-row textarea,.modal-row select{padding:8px;border:1px solid #e0e0e0;border-radius:8px;font-size:.95rem}
+    .modal-row textarea{min-height:80px;resize:vertical}
+    .modal-row.full-width{grid-column:1 / -1}
+    .img-preview{width:100%;max-height:280px;object-fit:contain;border-radius:8px;border:1px solid #eee;margin-top:6px}
+    .modal-footer{text-align:right;margin-top:12px}
+    .btn{padding:8px 12px;border-radius:8px;border:none;font-weight:700;cursor:pointer;margin-left:8px}
+    .btn-save{background:#004aad;color:#fff}
+    .btn-cancel{background:#9e9e9e;color:#fff}
+    .btn-delete{background:#d9534f;color:#fff}
+    .loading-overlay{position:fixed;left:0;top:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.7);z-index:3000;display:none}
+    .spinner{width:56px;height:56px;border-radius:50%;border:6px solid #e9eef5;border-top-color:#004aad;animation:spin .9s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    
+    /* MOBILE RESPONSIVE */
+    @media (max-width:980px){
+      .sidebar{left:-250px}
+      .sidebar.mobile-open{left:0}
+      .navbar{left:0}
+      .main{margin-left:0}
+      .mobile-menu-btn{display:block !important}
+      .username{display:none}
+      .modal-grid{grid-template-columns:1fr}
+      .report-actions input{width:100%}
+      .filter-controls{flex-direction:column;align-items:stretch}
+      .filter-group{flex-direction:column;align-items:stretch}
+      .filter-select{width:100%}
+    }
+  </style>
+</head>
+<body>
+ <aside class="sidebar" id="sidebar">
+    <div>
+      <div class="sidebar-header" style="display:flex;align-items:center;gap:12px;">
+            <div style="width:50px;height:50px;border-radius:50%;background:#fff;display:inline-flex;align-items:center;justify-content:center;overflow:visible;">
+                <img src="logo.png" alt="Logo" style="width:72px;height:72px;object-fit:contain;display:block;align-items:center;" />
+            </div>
+            <h2 style="margin:0;">TayabaStrack</h2>
+            </div>
+      <ul class="sidebar-menu">
+        <li><a href="ad_dash.html"><i class="fa fa-home"></i> Dashboard</a></li>
+        <li class="has-submenu">
+                  <a href="#" onclick="toggleSubmenu(event)">
+                    <span><i class="fa fa-tasks"></i>&nbsp; Manage Reports</span>
+                    <i class="fa fa-chevron-down"></i>
+                  </a>
+                  <ul class="sidebar-submenu">
+                    <li><a href="ad_repopend.html"><i class="fa fa-clock"></i>&nbsp; Pending Reports</a></li>
+                    <li><a href="ad_repon.html"><i class="fa fa-spinner"></i>&nbsp; Ongoing Reports</a></li>
+                    <li class="active"><a href="ad_repcom.html"><i class="fa fa-check-circle"></i>&nbsp; Completed Reports</a></li>
+                    <li><a href="ad_repdec.html"><i class="fa fa-times-circle"></i>&nbsp; Declined Reports</a></li>
+                  </ul>
+                </li>
+        <li><a href="ad_map.html"><i class="fa fa-map-marker-alt"></i> Map</a></li>
+        <li><a href="ad_usermanagement.html"><i class="fa fa-users"></i> User Management</a></li>
+        <li><a href="ad_bulletin.html"><i class="fa fa-bullhorn"></i> Report Bulletin</a></li>
+      </ul>
+    </div>
+    <div class="sidebar-footer">
+      <button class="logout-btn" id="sidebarLogoutBtn">
+        <i class="fa fa-sign-out-alt"></i>
+        <span>Logout</span>
+      </button>
+    </div>
+  </aside>
+
+  <nav class="navbar">
+    <div class="navbar-left">
+      <button class="mobile-menu-btn" onclick="toggleMobileMenu()">
+        <i class="fa fa-bars"></i>
+      </button>
+      <h1>Manage Reports</h1>
+    </div>
+    <div class="profile">
+      <div style="position:relative">
+        <i class="fa fa-bell" id="notificationBell"></i>
+        <span class="badge" id="notificationBadge">0</span>
+        <div class="notification-menu" id="notificationMenu">
+          <div class="notification-header">
+            <h3>Notifications</h3>
+            <div class="notification-actions">
+              <button class="action-icon-btn" id="markAllReadBtn" title="Mark all as read"><i class="fa fa-check-double"></i></button>
+              <button class="action-icon-btn" id="clearNotificationsBtn" title="Clear all"><i class="fa fa-trash-alt"></i></button>
+            </div>
+          </div>
+          <div class="notification-filters">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="report">Reports</button>
+            <button class="filter-btn" data-filter="user">Users</button>
+            <button class="filter-btn" data-filter="24h">Last 24h</button>
+          </div>
+          <div class="notification-list" id="notificationList">
+            <div class="notification-empty">No new notifications</div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="profile-dropdown" id="profileToggle">
+        <img src="image.png" alt="Profile" class="avatar" id="navAvatar">
+        <span class="username" id="navUsername">---</span>
+        <div class="dropdown-menu" id="dropdownMenu">
+          <a href="ad_profile.html"><i class="fa fa-user"></i> Profile</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+<main class="main">
+  <section class="reports-section">
+    <div class="loading-overlay" id="loadingOverlay">
+      <div class="spinner"></div>
+    </div>
+
+    <div class="report-box">
+      <div class="report-box-header">
+        <h2>Completed Reports (Repaired)</h2>
+        <div class="report-actions">
+          <input id="searchCompleted" placeholder="Search completed...">
+        </div>
+      </div>
+      
+      <!-- FILTER CONTROLS -->
+      <div class="filter-controls">
+        <div class="filter-group">
+          <label><i class="fa fa-filter"></i> Category:</label>
+          <select id="categoryFilter" class="filter-select">
+            <option value="">All Categories</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label><i class="fa fa-exclamation-triangle"></i> Issue:</label>
+          <select id="issueFilter" class="filter-select">
+            <option value="">All Issues</option>
+          </select>
+        </div>
+        <button id="clearFiltersBtn" class="clear-filters-btn" style="display:none">
+          <i class="fa fa-times"></i> Clear Filters
+        </button>
+        <div class="active-filters" id="activeFilters"></div>
+      </div>
+      
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Project Name</th>
+              <th>Category</th>
+              <th>Issue</th>
+              <th>Barangay</th>
+              <th>Description</th>
+              <th>Dimensions (W×H×D)</th>
+              <th>Image</th>
+              <th>Coordinates</th>
+              <th>Timestamp</th>
+              <th>Proposed Budget</th>
+              <th>Allocated Budget</th>
+              <th>Start Date & Deadline</th>
+              <th>Contractor & Supplier</th>
+              <th>Completion Date</th>
+              <th>Penalties</th>
+              <th>Reporter Position</th>
+              <th>Remarks</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="completedBody"></tbody>
+        </table>
+      </div>
+      
+      <!-- PAGINATION -->
+      <div class="pagination" id="completedPagination"></div>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="editCompletedModal" aria-hidden="true">
+  <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="editCompletedTitle">
+    <div class="modal-header">
+      <h2 id="editCompletedTitle">Edit Completion & View Progress</h2>
+      <button class="close-btn" id="closeCompletedModal" title="Close">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-grid">
+        <div class="modal-row">
+          <label>Project Name</label>
+          <input type="text" id="editCompletedProjectName" disabled>
+        </div>
+        <div class="modal-row">
+          <label for="editCompletionDate">Completion Date</label>
+          <input type="date" id="editCompletionDate">
+        </div>
+        <div class="modal-row">
+          <label for="editTargetDate">Target/Deadline Date</label>
+          <input type="date" id="editTargetDate">
+        </div>
+        <div class="modal-row">
+          <label for="editAdditionalExtension">Additional Extension (Days)</label>
+          <input type="number" id="editAdditionalExtension" min="0" value="0" placeholder="0">
+        </div>
+        <div class="modal-row">
+          <label for="editUndeliveredPercent">Undelivered Percentage (%)</label>
+          <input type="number" id="editUndeliveredPercent" min="0" max="100" value="0" step="0.01" placeholder="0.00">
+        </div>
+        <div class="modal-row">
+          <label>Actual Duration (Days)</label>
+          <input type="text" id="editActualDuration" disabled>
+        </div>
+        <div class="modal-row full-width">
+          <label for="editPenalties">Penalties (Liquidated Damages)</label>
+          <textarea id="editPenalties" placeholder="Liquidated Damages will appear here automatically..." disabled></textarea>
+        </div>
+        <div class="modal-row full-width">
+          <label>Progress Report (View Only)</label>
+          <textarea id="viewProgressReport" disabled style="min-height:120px"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="editCompletedRemarks">Super Admin Remarks</label>
+          <textarea id="editCompletedRemarks" rows="3"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" id="cancelCompletedEdit">Cancel</button>
+      <button class="btn btn-save" id="saveCompletedChanges">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getAuth, onAuthStateChanged, signOut, setPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  import { getFirestore, collection, query, orderBy, limit, onSnapshot, getDoc, doc, updateDoc, setDoc, getDocs, where, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+  import { getStorage, ref, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDXhG3_DBE241MnY5cpqLaflDFaEXRacF0",
+    authDomain: "tayabastrack-597d2.firebaseapp.com",
+    projectId: "tayabastrack-597d2",
+    storageBucket: "tayabastrack-597d2.firebasestorage.app",
+    messagingSenderId: "249459355778",
+    appId: "1:249459355778:web:0d284095b676b01e47c49b",
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const storage = getStorage(app);
+
+  // ===== SET SESSION PERSISTENCE =====
+  setPersistence(auth, browserSessionPersistence)
+    .then(() => {
+      console.log("Auth persistence set to SESSION");
+    })
+    .catch((error) => {
+      console.error("Error setting persistence:", error);
+    });
+
+  // ===== AUTO-LOGOUT VARIABLES =====
+  let isInternalNavigation = false;
+  let isLoggingOut = false;
+  let autoLogoutInitialized = false;
+
+  // ===== AUTO-LOGOUT SETUP FUNCTION =====
+  function setupAutoLogout(auth) {
+    if (autoLogoutInitialized) {
+      console.log("⚠️ Auto-logout already initialized");
+      return;
+    }
+    autoLogoutInitialized = true;
+
+    // ✅ Track ALL link clicks (including profile links)
+    document.addEventListener('click', (e) => {
+      const link = e.target.closest('a');
+      if (link && link.href) {
+        try {
+          const linkUrl = new URL(link.href, window.location.href);
+          const currentOrigin = window.location.origin;
+          
+          // Check if it's an internal link
+          if (linkUrl.origin === currentOrigin) {
+            isInternalNavigation = true;
+            console.log("🔗 Internal navigation detected:", link.href);
+            
+            // ✅ LONGER timeout - 3 seconds to ensure navigation completes
+            setTimeout(() => {
+              isInternalNavigation = false;
+            }, 3000);
+          }
+        } catch (err) {
+          // If URL parsing fails, treat as internal navigation to be safe
+          isInternalNavigation = true;
+          setTimeout(() => {
+            isInternalNavigation = false;
+          }, 3000);
+        }
+      }
+    }, true); // ✅ Use capture phase to catch all clicks
+
+    // ✅ IMPROVED: Only logout on actual page close, not navigation
+    window.addEventListener('beforeunload', (e) => {
+      // Don't logout if it's internal navigation
+      if (isInternalNavigation) {
+        console.log("✅ Internal navigation - NOT logging out");
+        return;
+      }
+      
+      // Only logout on actual tab/browser close
+      if (!isLoggingOut) {
+        console.log("🚪 Tab/browser closing - logging out");
+        isLoggingOut = true;
+        
+        // Use synchronous approach for reliable logout on page close
+        try {
+          signOut(auth);
+          sessionStorage.clear();
+        } catch (error) {
+          console.error("❌ Error during auto logout:", error);
+        }
+      }
+    });
+
+    // ✅ Handle browser back/forward button
+    window.addEventListener('popstate', async (e) => {
+      if (!isInternalNavigation && !isLoggingOut) {
+        console.log("⬅️ Browser back button detected - logging out");
+        isLoggingOut = true;
+        try {
+          await signOut(auth);
+          sessionStorage.clear();
+          window.location.replace("login.html");
+        } catch (error) {
+          console.error("❌ Error during back navigation logout:", error);
+        }
+      }
+    });
+
+    console.log("✅ Auto-logout functionality initialized");
+  }
+
+  // ===== AUDIT LOGGING FUNCTION =====
+  async function logAuditEvent(action, actionType, module, description, additionalData = {}) {
+    try {
+      const user = auth.currentUser;
+      if (!user) {
+        console.warn("No authenticated user for audit log");
+        return;
+      }
+
+      const userDoc = await getDoc(doc(db, "users", user.uid));
+      if (!userDoc.exists()) {
+        console.warn("User document not found for audit log");
+        return;
+      }
+      
+      const userData = userDoc.data();
+
+      const logData = {
+        timestamp: serverTimestamp(),
+        userId: user.uid,
+        userName: userData.name || `${userData.firstName || ""} ${userData.lastName || ""}`.trim() || "Unknown User",
+        userRole: userData.position || userData.role || "User",
+        action: action,
+        actionType: (actionType || 'edit').toLowerCase(),
+        module: module || 'System',
+        description: description || 'No description provided',
+        beforeValue: additionalData.beforeValue || null,
+        afterValue: additionalData.afterValue || null,
+        ...additionalData
+      };
+
+      await addDoc(collection(db, "auditLogs"), logData);
+      console.log("✅ Audit log created:", logData);
+
+    } catch (error) {
+      console.error("❌ Error logging audit event:", error);
+    }
+  }
+
+  // DOM Elements
+  const completedBody = document.getElementById("completedBody");
+  const searchCompleted = document.getElementById("searchCompleted");
+  const categoryFilter = document.getElementById("categoryFilter");
+  const issueFilter = document.getElementById("issueFilter");
+  const clearFiltersBtn = document.getElementById("clearFiltersBtn");
+  const activeFilters = document.getElementById("activeFilters");
+  const completedPagination = document.getElementById("completedPagination");
+  const editCompletedModal = document.getElementById("editCompletedModal");
+  const closeCompletedModal = document.getElementById("closeCompletedModal");
+  const cancelCompletedEdit = document.getElementById("cancelCompletedEdit");
+  const saveCompletedChanges = document.getElementById("saveCompletedChanges");
+  const sidebarLogoutBtn = document.getElementById("sidebarLogoutBtn");
+  const profileToggle = document.getElementById("profileToggle");
+  const dropdownMenu = document.getElementById("dropdownMenu");
+  const notificationBell = document.getElementById("notificationBell");
+  const notificationBadge = document.getElementById("notificationBadge");
+  const notificationMenu = document.getElementById("notificationMenu");
+  const notificationList = document.getElementById("notificationList");
+
+  let currentDocId = null;
+  let reportsUnsub = null;
+  let allReportsData = [];
+
+  // PAGINATION VARIABLES
+  let allCompletedReports = [];
+  let filteredCompletedReports = [];
+  let currentCompletedPage = 1;
+  const itemsPerPage = 10;
+
+  // ===== INPUT VALIDATION FUNCTIONS =====
+  function validateAlphanumeric(input) {
+    // Remove any characters that are not letters or numbers
+    input.value = input.value.replace(/[^a-zA-Z0-9\s]/g, '');
+  }
+
+  function validateNumericOnly(input) {
+    // Remove any characters that are not numbers
+    input.value = input.value.replace(/[^0-9]/g, '');
+  }
+
+  // ===== PREDEFINED CATEGORIES AND ISSUES =====
+  const CATEGORIES = [
+    "Daan (Road)",
+    "Tulay (Bridge)",
+    "Ilaw (Street Light)",
+    "Kanal (Drainage)",
+    "Basketbol Court (Basketball Court)",
+    "Covered Court",
+    "Barangay Hall",
+    "Health Center",
+    "Day Care Center",
+    "Multi-Purpose Hall",
+    "Waiting Shed",
+    "Public Toilet",
+    "Water System",
+    "Others"
+  ];
+
+  const ISSUES = [
+    "Sira (Broken)",
+    "Butas (Has Holes)",
+    "Gumuho (Collapsed)",
+    "Hindi Gumagana (Not Working)",
+    "Kailangan ng Pagkukumpuni (Needs Repair)",
+    "Kailangan ng Pagpapalitan (Needs Replacement)",
+    "Kailangan Ayusin (Needs Fixing)",
+    "Walang (None/Missing)",
+    "Others"
+  ];
+
+  // ===== ACTION MENU FUNCTIONS =====
+  function createActionMenu(docId, reportData) {
+    const container = document.createElement("div");
+    container.className = "action-menu-container";
+    
+    const btn = document.createElement("button");
+    btn.className = "action-menu-btn";
+    btn.innerHTML = '<i class="fa fa-ellipsis-v"></i>';
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      
+      // Close all other dropdowns
+      document.querySelectorAll('.action-dropdown').forEach(d => {
+        if (d !== dropdown) d.classList.remove('show');
+      });
+      
+      // Get button position
+      const rect = btn.getBoundingClientRect();
+      
+      // Position dropdown using fixed positioning
+      dropdown.style.left = (rect.right - 160) + 'px'; // 160px is dropdown width
+      dropdown.style.top = (rect.bottom + 5) + 'px';
+      
+      // Check if dropdown goes off bottom of screen
+      const dropdownHeight = 120; // Approximate height (1 option for completed)
+      if (rect.bottom + dropdownHeight > window.innerHeight) {
+        // Show above instead
+        dropdown.style.top = (rect.top - dropdownHeight - 5) + 'px';
+      }
+      
+      dropdown.classList.toggle('show');
+    };
+    
+    const dropdown = document.createElement("div");
+    dropdown.className = "action-dropdown";
+    
+    // Edit option
+    const editOption = document.createElement("div");
+    editOption.className = "action-option edit";
+    editOption.innerHTML = '<i class="fa fa-edit"></i> <span>View/Edit</span>';
+    editOption.onclick = async (e) => {
+      e.stopPropagation();
+      dropdown.classList.remove('show');
+      await openEditCompletedModal({
+        preventDefault: () => {},
+        currentTarget: { dataset: { id: docId } }
+      });
+    };
+    
+    dropdown.appendChild(editOption);
+    
+    // Append dropdown to body instead of container
+    document.body.appendChild(dropdown);
+    container.appendChild(btn);
+    
+    return container;
+  }
+
+  // Close action menus when clicking outside
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.action-menu-container')) {
+      document.querySelectorAll('.action-dropdown').forEach(d => {
+        d.classList.remove('show');
+      });
+    }
+  });
+
+  // ===== NOTIFICATION SYSTEM FUNCTIONS (ENHANCED) =====
+  async function setupRealtimeNotifications(db) {
+    // Initialize notifications array if it doesn't exist
+    if (!localStorage.getItem('notifications')) {
+      localStorage.setItem('notifications', '[]');
+    }
+
+    let allNotifications = [];
+
+    // ===== LISTEN TO REPORTS =====
+    const reportsRef = collection(db, "reports");
+    const reportsQuery = query(reportsRef, orderBy("createdAt", "desc"), limit(50));
+
+    onSnapshot(reportsQuery, (snapshot) => {
+      const reportNotifications = [];
+      
+      snapshot.forEach((doc) => {
+        const data = doc.data();
+        
+        // Handle timestamp
+        let timestamp;
+        if (data.createdAt && typeof data.createdAt.toDate === 'function') {
+          timestamp = data.createdAt.toDate();
+        } else if (data.timestamp && typeof data.timestamp === 'string') {
+          timestamp = new Date(data.timestamp.replace(' ', 'T'));
+        } else if (data.createdAt) {
+          timestamp = new Date(data.createdAt);
+        } else {
+          timestamp = new Date();
+        }
+        
+        const category = data.category || 'Report';
+        const issue = data.issue || '';
+        const barangay = data.barangay || data.userBarangay || 'Unknown Location';
+        const status = data.status || 'Pending';
+        const firstName = data.firstName || 'User';
+        
+        let title = `New ${category} Report`;
+        let message = `${firstName} reported ${issue} in Brgy. ${barangay}`;
+        
+        if (status.toLowerCase() === 'repaired' || status.toLowerCase() === 'completed') {
+          title = `✓ ${category} Completed`;
+          message = `${issue} in Brgy. ${barangay} has been ${status.toLowerCase()}`;
+        } else if (status.toLowerCase() === 'ongoing') {
+          title = `⚙ ${category} In Progress`;
+          message = `${issue} in Brgy. ${barangay} is now ${status.toLowerCase()}`;
+        }
+        
+        reportNotifications.push({
+          id: 'report_' + doc.id,
+          type: 'report',
+          title: title,
+          message: message,
+          timestamp: timestamp.toISOString(),
+          read: false,
+          status: status,
+          category: category,
+          barangay: barangay,
+          data: data
+        });
+      });
+
+      // Merge with user notifications
+      allNotifications = [...reportNotifications, ...allNotifications.filter(n => n.type === 'user')];
+      
+      // Sort by timestamp (newest first)
+      allNotifications.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+      
+      // Preserve read status from localStorage
+      const existingNotifications = JSON.parse(localStorage.getItem('notifications') || '[]');
+      allNotifications = allNotifications.map(notification => {
+        const existing = existingNotifications.find(n => n.id === notification.id);
+        if (existing) {
+          notification.read = existing.read;
+        }
+        return notification;
+      });
+      
+      localStorage.setItem('notifications', JSON.stringify(allNotifications));
+      updateNotificationUI();
+    }, (error) => {
+      console.error("Error listening to report notifications:", error);
+    });
+
+    // ===== LISTEN TO USERS =====
+    const usersRef = collection(db, "users");
+    const usersQuery = query(usersRef, orderBy("createdAt", "desc"), limit(50));
+
+    onSnapshot(usersQuery, (snapshot) => {
+      const userNotifications = [];
+      
+      snapshot.forEach((doc) => {
+        const data = doc.data();
+        
+        // Handle timestamp - createdAt is a number (Unix timestamp in milliseconds)
+        let timestamp;
+        if (data.createdAt && typeof data.createdAt === 'number') {
+          timestamp = new Date(data.createdAt);
+        } else if (data.createdAt && typeof data.createdAt.toDate === 'function') {
+          timestamp = data.createdAt.toDate();
+        } else {
+          timestamp = new Date();
+        }
+        
+        const fullName = data.fullName || `${data.firstName || ''} ${data.surname || ''}`.trim() || 'New User';
+        const position = data.position || 'User';
+        const barangay = data.barangay || 'Unknown Barangay';
+        const status = data.status || 'active';
+        
+        let title = `New User Registered`;
+        let message = `${fullName} (${position}) from Brgy. ${barangay}`;
+        
+        // Customize based on status
+        if (status === 'active') {
+          title = `✓ New User Active`;
+        } else if (status === 'inactive') {
+          title = `User Deactivated`;
+          message = `${fullName} account is now inactive`;
+        }
+        
+        userNotifications.push({
+          id: 'user_' + doc.id,
+          type: 'user',
+          title: title,
+          message: message,
+          timestamp: timestamp.toISOString(),
+          read: false,
+          status: status,
+          position: position,
+          barangay: barangay,
+          data: data
+        });
+      });
+
+      // Merge with report notifications
+      allNotifications = [...allNotifications.filter(n => n.type === 'report'), ...userNotifications];
+      
+      // Sort by timestamp (newest first)
+      allNotifications.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+      
+      // Preserve read status from localStorage
+      const existingNotifications = JSON.parse(localStorage.getItem('notifications') || '[]');
+      allNotifications = allNotifications.map(notification => {
+        const existing = existingNotifications.find(n => n.id === notification.id);
+        if (existing) {
+          notification.read = existing.read;
+        }
+        return notification;
+      });
+      
+      localStorage.setItem('notifications', JSON.stringify(allNotifications));
+      updateNotificationUI();
+    }, (error) => {
+      console.error("Error listening to user notifications:", error);
+    });
+  }
+
+  // Updated updateNotificationUI with proper icons for both types
+  function updateNotificationUI() {
+    const notificationsStr = localStorage.getItem('notifications') || '[]';
+    let notifications = [];
+    
+    try {
+      notifications = JSON.parse(notificationsStr);
+    } catch (e) {
+      console.error('Error parsing notifications:', e);
+      notifications = [];
+    }
+    
+    // Apply active filter
+    const activeFilterBtn = document.querySelector('.filter-btn.active');
+    const activeFilter = activeFilterBtn ? activeFilterBtn.dataset.filter : 'all';
+    let filteredNotifications = filterNotifications(notifications, activeFilter);
+    
+    // Update badge count (unread only)
+    const unreadCount = notifications.filter(n => n && n.read === false).length;
+    const badge = document.getElementById('notificationBadge');
+    
+    if (badge) {
+      badge.textContent = unreadCount;
+      if (unreadCount > 0) {
+        badge.classList.add('show');
+      } else {
+        badge.classList.remove('show');
+      }
+    }
+    
+    // Update notification list
+    const notificationList = document.getElementById('notificationList');
+    
+    if (!notificationList) {
+      console.error('Notification list element not found');
+      return;
+    }
+    
+    if (filteredNotifications.length === 0) {
+      notificationList.innerHTML = '<div class="notification-empty">No notifications</div>';
+      return;
+    }
+    
+    notificationList.innerHTML = filteredNotifications.map(notification => {
+      if (!notification) return '';
+      
+      const timeAgo = getTimeAgo(notification.timestamp);
+      const unreadClass = notification.read ? '' : 'unread';
+      const title = notification.title || 'Notification';
+      const message = notification.message || 'No details';
+      const id = notification.id || '';
+      
+      // Determine icon and class based on type
+      let iconClass = 'report';
+      let iconName = 'fa-exclamation-triangle';
+      
+      if (notification.type === 'user') {
+        iconClass = 'user';
+        iconName = 'fa-user-plus';
+        
+        // Different icon based on user status
+        if (notification.status === 'inactive') {
+          iconName = 'fa-user-slash';
+        }
+      } else if (notification.type === 'report') {
+        const status = (notification.status || '').toLowerCase();
+        if (status === 'repaired' || status === 'completed') {
+          iconName = 'fa-check-circle';
+        } else if (status === 'ongoing') {
+          iconName = 'fa-tools';
+        } else {
+          iconName = 'fa-exclamation-triangle';
+        }
+      }
+      
+      return `
+        <div class="notification-item ${unreadClass}" data-id="${id}">
+          <div class="notification-icon ${iconClass}">
+            <i class="fa ${iconName}"></i>
+          </div>
+          <div class="notification-content">
+            <p><strong>${title}</strong></p>
+            <p>${message}</p>
+            <div class="time">${timeAgo}</div>
+          </div>
+        </div>
+      `;
+    }).filter(html => html !== '').join('');
+    
+    // Add click listeners to mark as read
+    document.querySelectorAll('.notification-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const id = item.dataset.id;
+        if (id) markAsRead(id);
+      });
+    });
+  }
+
+  // Filter notifications
+  function filterNotifications(notifications, filter) {
+    const now = new Date();
+    const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    
+    switch(filter) {
+      case 'report':
+        return notifications.filter(n => n.type === 'report');
+      case 'user':
+        return notifications.filter(n => n.type === 'user');
+      case '24h':
+        return notifications.filter(n => new Date(n.timestamp) > oneDayAgo);
+      default:
+        return notifications;
+    }
+  }
+
+  // Mark single notification as read
+  function markAsRead(notificationId) {
+    const notificationsStr = localStorage.getItem('notifications') || '[]';
+    let notifications = JSON.parse(notificationsStr);
+    
+    const notification = notifications.find(n => n.id === notificationId);
+    if (notification) {
+      notification.read = true;
+      localStorage.setItem('notifications', JSON.stringify(notifications));
+      updateNotificationUI();
+    }
+  }
+
+  // Mark all as read
+  function markAllAsRead() {
+    const notificationsStr = localStorage.getItem('notifications') || '[]';
+    let notifications = JSON.parse(notificationsStr);
+    
+    notifications.forEach(n => n.read = true);
+    localStorage.setItem('notifications', JSON.stringify(notifications));
+    updateNotificationUI();
+  }
+
+  // Clear all notifications
+  function clearAllNotifications() {
+    if (confirm('Are you sure you want to clear all notifications?')) {
+      localStorage.setItem('notifications', '[]');
+      updateNotificationUI();
+    }
+  }
+
+  // Get time ago string
+  function getTimeAgo(timestamp) {
+    const date = typeof timestamp === 'string' ? new Date(timestamp) : timestamp;
+    const seconds = Math.floor((new Date() - date) / 1000);
+    
+    const intervals = {
+      year: 31536000,
+      month: 2592000,
+      week: 604800,
+      day: 86400,
+      hour: 3600,
+      minute: 60
+    };
+    
+    for (const [unit, secondsInUnit] of Object.entries(intervals)) {
+      const interval = Math.floor(seconds / secondsInUnit);
+      if (interval >= 1) {
+        return `${interval} ${unit}${interval > 1 ? 's' : ''} ago`;
+      }
+    }
+    
+    return 'Just now';
+  }
+
+  // ===== NOTIFICATION EVENT LISTENERS =====
+  notificationBell.addEventListener('click', (e) => {
+    e.stopPropagation();
+    notificationMenu.classList.toggle('show');
+    dropdownMenu.classList.remove('show');
+  });
+
+  // Filter buttons
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      updateNotificationUI();
+    });
+  });
+
+  // Mark all as read button
+  document.getElementById("markAllReadBtn").addEventListener('click', (e) => {
+    e.stopPropagation();
+    markAllAsRead();
+  });
+
+  // Clear notifications button
+  document.getElementById("clearNotificationsBtn").addEventListener('click', (e) => {
+    e.stopPropagation();
+    clearAllNotifications();
+  });
+
+  // ===== MOBILE MENU & SUBMENU FUNCTIONS =====
+  window.toggleMobileMenu = function() {
+    const sidebar = document.getElementById("sidebar");
+    if (sidebar) {
+      sidebar.classList.toggle("mobile-open");
+    }
+  };
+
+  document.addEventListener('click', function(e) {
+    const sidebar = document.getElementById('sidebar');
+    const menuBtn = document.querySelector('.mobile-menu-btn');
+    if (window.innerWidth <= 980 &&
+        !sidebar.contains(e.target) &&
+        !menuBtn.contains(e.target)) {
+      sidebar.classList.remove('mobile-open');
+    }
+  });
+
+  window.toggleSubmenu = function(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    const parentLi = event.currentTarget.parentElement;
+    const submenu = parentLi.querySelector('.sidebar-submenu');
+    const chevron = event.currentTarget.querySelector('.fa-chevron-down');
+    
+    if (submenu) {
+      const isOpen = submenu.classList.contains('open');
+      
+      document.querySelectorAll('.sidebar-submenu').forEach(sub => {
+        if (sub !== submenu) {
+          sub.classList.remove('open');
+        }
+      });
+      
+      document.querySelectorAll('.has-submenu > a .fa-chevron-down').forEach(chev => {
+        if (chev !== chevron) {
+          chev.style.transform = 'rotate(0deg)';
+        }
+      });
+      
+      if (isOpen) {
+        submenu.classList.remove('open');
+        if (chevron) {
+          chevron.style.transform = 'rotate(0deg)';
+        }
+      } else {
+        submenu.classList.add('open');
+        if (chevron) {
+          chevron.style.transform = 'rotate(180deg)';
+        }
+      }
+    }
+  };
+
+  window.addEventListener('DOMContentLoaded', function() {
+    const currentPage = window.location.pathname.split('/').pop();
+    const submenuPages = {
+      'ad_repopend.html': 'manage-reports',
+      'ad_repon.html': 'manage-reports',
+      'ad_repcom.html': 'manage-reports',
+      'ad_repdec.html': 'manage-reports'
+    };
+    
+    if (submenuPages[currentPage]) {
+      const submenu = document.querySelector('.sidebar-submenu');
+      const chevron = document.querySelector('.has-submenu > a .fa-chevron-down');
+      
+      if (submenu) {
+        submenu.classList.add('open');
+        if (chevron) {
+          chevron.style.transform = 'rotate(180deg)';
+        }
+      }
+      
+      document.querySelectorAll('.sidebar-submenu a').forEach(link => {
+        if (link.getAttribute('href') === currentPage) {
+          link.parentElement.classList.add('active');
+        }
+      });
+    }
+
+    document.querySelectorAll('.sidebar-menu > li > a').forEach(link => {
+      const href = link.getAttribute('href');
+      if (href && href === currentPage) {
+        link.parentElement.classList.add('active');
+      }
+    });
+  });
+
+  document.addEventListener('click', function(e) {
+    const sidebar = document.getElementById('sidebar');
+    if (sidebar && !e.target.closest('.has-submenu > a')) {
+      const clickedInsideSidebar = sidebar.contains(e.target);
+      const clickedSubmenuLink = e.target.closest('.sidebar-submenu a');
+      
+      if (clickedSubmenuLink) {
+        return;
+      }
+      
+      if (!clickedInsideSidebar && window.innerWidth <= 980) {
+        document.querySelectorAll('.sidebar-submenu').forEach(sub => {
+          sub.classList.remove('open');
+        });
+        document.querySelectorAll('.has-submenu > a .fa-chevron-down').forEach(chev => {
+          chev.style.transform = 'rotate(0deg)';
+        });
+      }
+    }
+  });
+
+  // ===== UTILITY FUNCTIONS =====
+  function sanitizeInput(str) {
+    if (str === undefined || str === null) return "";
+    return String(str)
+      .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
+      .replace(/[<>]/g, "")
+      .trim();
+  }
+
+  function formatDateForInput(timestamp) {
+    if (!timestamp) return "";
+    let date;
+
+    if (timestamp.toDate) date = timestamp.toDate();
+    else if (typeof timestamp === 'string') date = new Date(timestamp);
+    else if (timestamp instanceof Date) date = timestamp;
+    else return "";
+
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');const day = String(date.getDate()).padStart(2, '0');
+
+return `${year}-${month}-${day}`;
+}
+function formatDateForDisplay(timestamp) {
+if (!timestamp) return "";
+let date;
+if (timestamp.toDate) date = timestamp.toDate();
+else if (typeof timestamp === 'string') date = new Date(timestamp);
+else if (timestamp instanceof Date) date = timestamp;
+else return "";
+return date.toLocaleDateString('en-US', {
+year: 'numeric',
+month: 'short',
+day: 'numeric'
+});
+}
+function timeAgo(timestamp) {
+if (!timestamp) return "";
+let date;
+if (timestamp.toDate) date = timestamp.toDate();
+else if (typeof timestamp === 'string') date = new Date(timestamp);
+else if (timestamp instanceof Date) date = timestamp;
+else return "";
+const seconds = Math.floor((new Date() - date) / 1000);
+let interval = seconds / 31536000;
+if (interval > 1) return Math.floor(interval) + " years ago";
+interval = seconds / 2592000;
+if (interval > 1) return Math.floor(interval) + " months ago";
+interval = seconds / 86400;
+if (interval > 1) return Math.floor(interval) + " days ago";
+interval = seconds / 3600;
+if (interval > 1) return Math.floor(interval) + " hours ago";
+interval = seconds / 60;
+if (interval > 1) return Math.floor(interval) + " minutes ago";
+return Math.floor(seconds) + " seconds ago";
+}
+// ===== IMAGE VIEWING FUNCTION =====
+async function getImageUrl(imagePath) {
+try {
+if (!imagePath) return null;
+  // If it's already a full URL, return it
+  if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+    return imagePath;
+  }
+  
+  // Otherwise, get it from Firebase Storage
+  const imageRef = ref(storage, imagePath);
+  return await getDownloadURL(imageRef);
+} catch (error) {
+  console.error("Error getting image URL:", error);
+  return null;
+}
+}
+// ===== IMAGE VIEWING FUNCTION =====
+async function createImageViewer(imagePath, reportData = {}) {
+  const imgSpan = document.createElement("span");
+  
+  if (!imagePath) {
+    imgSpan.textContent = "No";
+    imgSpan.style.color = "#999";
+    return imgSpan;
+  }
+
+  const link = document.createElement("a");
+  link.href = "#";
+  link.textContent = "View";
+  link.style.color = "#004aad";
+  link.style.textDecoration = "none";
+  link.style.fontWeight = "500";
+
+  link.onclick = async (e) => {
+    e.preventDefault();
+    
+    try {
+      const imageUrl = await getImageUrl(imagePath);
+      
+      if (!imageUrl) {
+        alert("Could not load image");
+        return;
+      }
+      
+      // Log image view
+      if (reportData.reportId) {
+        await logAuditEvent(
+          "Viewed Report Image",
+          "view",
+          "Reports",
+          `Viewed image for completed report: ${reportData.projectName || reportData.reportId}`,
+          {
+            reportId: reportData.reportId,
+            barangay: reportData.barangay,
+            projectName: reportData.projectName
+          }
+        );
+      }
+      
+      // Create simple image overlay
+      const overlay = document.createElement("div");
+      overlay.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.8);z-index:9999;display:flex;align-items:center;justify-content:center;cursor:pointer;";
+      
+      const img = document.createElement("img");
+      img.src = imageUrl;
+      img.style.cssText = "max-width:90vw;max-height:90vh;object-fit:contain;border-radius:8px;background:#fff;box-shadow:0 8px 32px rgba(0,0,0,0.3);";
+      
+      overlay.appendChild(img);
+      overlay.onclick = () => overlay.remove();
+      document.body.appendChild(overlay);
+      
+    } catch (error) {
+      console.error("Error viewing image:", error);
+      alert("Error loading image. Please try again.");
+    }
+  };
+
+  imgSpan.appendChild(link);
+  return imgSpan;
+}
+
+
+// ===== PAGINATION FUNCTIONS =====
+function renderPagination(paginationContainer, currentPage, totalItems) {
+const totalPages = Math.ceil(totalItems / itemsPerPage);
+if (totalPages <= 1) {
+paginationContainer.innerHTML = '';
+return;
+}
+let html = '';
+html += `<button ${currentPage === 1 ? 'disabled' : ''} onclick="window.changePage(${currentPage - 1})">
+  <i class="fa fa-chevron-left"></i> Previous
+</button>`;
+
+const startItem = (currentPage - 1) * itemsPerPage + 1;
+const endItem = Math.min(currentPage * itemsPerPage, totalItems);
+html += `<span class="pagination-info">Showing ${startItem}-${endItem} of ${totalItems}</span>`;
+
+const maxVisiblePages = 5;
+let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+
+if (endPage - startPage < maxVisiblePages - 1) {
+  startPage = Math.max(1, endPage - maxVisiblePages + 1);
+}
+
+if (startPage > 1) {
+  html += `<button onclick="window.changePage(1)">1</button>`;
+  if (startPage > 2) {
+    html += `<span class="pagination-info">...</span>`;
+  }
+}
+
+for (let i = startPage; i <= endPage; i++) {
+  html += `<button class="${i === currentPage ? 'active' : ''}" onclick="window.changePage(${i})">${i}</button>`;
+}
+
+if (endPage < totalPages) {
+  if (endPage < totalPages - 1) {
+    html += `<span class="pagination-info">...</span>`;
+  }
+  html += `<button onclick="window.changePage(${totalPages})">${totalPages}</button>`;
+}
+
+html += `<button ${currentPage === totalPages ? 'disabled' : ''} onclick="window.changePage(${currentPage + 1})">
+  Next <i class="fa fa-chevron-right"></i>
+</button>`;
+
+paginationContainer.innerHTML = html;
+}
+window.changePage = function(newPage) {
+currentCompletedPage = newPage;
+renderCompletedTable();
+};
+//===== FILTER FUNCTIONS =====
+function populateFilterDropdowns() {
+categoryFilter.innerHTML = '<option value="">All Categories</option>';
+CATEGORIES.forEach(cat => {
+const option = document.createElement('option');
+option.value = cat;
+option.textContent = cat;
+categoryFilter.appendChild(option);
+});
+issueFilter.innerHTML = '<option value="">All Issues</option>';
+ISSUES.forEach(iss => {
+  const option = document.createElement('option');
+  option.value = iss;
+  option.textContent = iss;
+  issueFilter.appendChild(option);
+});
+}
+function applyFilters() {
+const searchTerm = searchCompleted.value.toLowerCase();
+const selectedCategory = categoryFilter.value;
+const selectedIssue = issueFilter.value;
+let hasActiveFilters = selectedCategory || selectedIssue;
+clearFiltersBtn.style.display = hasActiveFilters ? 'block' : 'none';
+activeFilters.innerHTML = '';
+if (selectedCategory) {
+  const tag = document.createElement('span');
+  tag.className = 'filter-tag';
+  tag.innerHTML = `Category: ${selectedCategory} <i class="fa fa-times"></i>`;
+  tag.querySelector('i').addEventListener('click', () => {
+    categoryFilter.value = '';
+    applyFilters();
+  });
+  activeFilters.appendChild(tag);
+}
+if (selectedIssue) {
+  const tag = document.createElement('span');
+  tag.className = 'filter-tag';
+  tag.innerHTML = `Issue: ${selectedIssue} <i class="fa fa-times"></i>`;
+  tag.querySelector('i').addEventListener('click', () => {
+    issueFilter.value = '';
+    applyFilters();
+  });
+  activeFilters.appendChild(tag);
+}
+
+filteredCompletedReports = allCompletedReports.filter(item => {
+  const data = item.data;
+  const searchText = `${data.projectName || ''} ${data.barangay || ''} ${data.description || ''}`.toLowerCase();
+  
+  const matchesSearch = !searchTerm || searchText.includes(searchTerm);
+  const matchesCategory = !selectedCategory || data.category === selectedCategory;
+  const matchesIssue = !selectedIssue || data.issue === selectedIssue;
+  
+  return matchesSearch && matchesCategory && matchesIssue;
+});
+
+currentCompletedPage = 1;
+renderCompletedTable();
+}
+searchCompleted.addEventListener("keyup", applyFilters);
+categoryFilter.addEventListener("change", applyFilters);
+issueFilter.addEventListener("change", applyFilters);
+clearFiltersBtn.addEventListener("click", () => {
+categoryFilter.value = '';
+issueFilter.value = '';
+searchCompleted.value = '';
+applyFilters();
+});
+// ===== PROJECT COST RETRIEVAL =====
+async function getProjectCost(reportId) {
+try {
+const snap = await getDoc(doc(db, "reports", reportId));
+if (!snap.exists()) return 0;
+const data = snap.data();
+  let cost = 0;
+  if (data.allocatedBudget) {
+    cost = parseFloat(data.allocatedBudget.replace(/[₱,]/g, ''));
+  } else if (data.proposedBudget) {
+    cost = parseFloat(data.proposedBudget.replace(/[₱,]/g, ''));
+  }
+  
+  return cost || 0;
+} catch (err) {
+  console.error("Error getting project cost:", err);
+  return 0;
+}
+}
+// ===== LIQUIDATED DAMAGES CALCULATION =====
+async function computeLiquidatedDamages(
+reportId,
+completionDate,
+targetDate,
+additionalExtension = 0,
+undeliveredPercent = 0
+) {
+try {
+const projectCost = await getProjectCost(reportId);
+  if (!projectCost || projectCost === 0) {
+    return {
+      amount: 0,
+      days: 0,
+      details: "No project cost available"
+    };
+  }
+
+  const completedDate = completionDate instanceof Date ? completionDate : new Date(completionDate);
+  const deadlineDate = targetDate instanceof Date ? targetDate : new Date(targetDate);
+
+  if (isNaN(completedDate.getTime()) || isNaN(deadlineDate.getTime())) {
+    return {
+      amount: 0,
+      days: 0,
+      details: "Invalid dates provided"
+    };
+  }
+
+  // Apply extension
+  const adjustedDeadline = new Date(deadlineDate);
+  adjustedDeadline.setDate(adjustedDeadline.getDate() + parseInt(additionalExtension || 0));
+
+  // Compute delay
+  const timeDiff = completedDate - adjustedDeadline;
+  const daysOfDelay = Math.max(0, Math.ceil(timeDiff / (1000 * 60 * 60 * 24)));
+
+  if (daysOfDelay === 0) {
+    return { 
+      amount: 0, 
+      days: 0, 
+      details: "Completed on time - No penalties" 
+    };
+  }
+
+  const undeliveredPercentValue = parseFloat(undeliveredPercent) || 0;
+  const undeliveredCost = projectCost * (undeliveredPercentValue / 100);
+
+  // No penalties if 0% undelivered
+  if (undeliveredCost === 0) {
+    return {
+      amount: 0,
+      days: daysOfDelay,
+      details: `${daysOfDelay} day(s) delay but 0% undelivered - No penalties`
+    };
+  }
+
+  // LD formula
+  const ldAmount = undeliveredCost * 0.001 * daysOfDelay;
+
+  return {
+    amount: ldAmount,
+    days: daysOfDelay,
+    undeliveredCost: undeliveredCost,
+    projectCost: projectCost,
+    details: `${daysOfDelay} day(s) × ₱${undeliveredCost.toLocaleString(
+      'en-PH',
+      { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+    )} (${undeliveredPercentValue}% undelivered) × 0.1%`
+  };
+
+} catch (err) {
+  console.error("Error computing LD:", err);
+  return { 
+    amount: 0, 
+    days: 0, 
+    details: "Calculation error: " + err.message 
+  };
+}
+}
+// ===== AUTO-UPDATE LD DISPLAY =====
+async function updateLiquidatedDamages() {
+if (!currentDocId) return;
+const completionDate = document.getElementById("editCompletionDate").value;
+const targetDate = document.getElementById("editTargetDate").value;
+const additionalExtension = document.getElementById("editAdditionalExtension").value || 0;
+const undeliveredPercent = document.getElementById("editUndeliveredPercent").value || 0;
+if (!completionDate || !targetDate) {
+  document.getElementById("editPenalties").value = "Please enter both completion and target dates";
+  return;
+}
+
+document.getElementById("editPenalties").value = "Calculating...";
+
+const result = await computeLiquidatedDamages(
+  currentDocId,
+  completionDate,
+  targetDate,
+  additionalExtension,
+  undeliveredPercent
+);
+
+let penaltiesText = "";
+if (result.amount > 0) {
+  penaltiesText = `₱${result.amount.toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2})}\n\n`;
+  penaltiesText += `Details: ${result.details}`;
+} else {
+  penaltiesText = result.details;
+}
+
+document.getElementById("editPenalties").value = penaltiesText;
+}
+// ===== MODAL FUNCTIONS WITH AUDIT LOGGING =====
+async function openEditCompletedModal(e) {
+e.preventDefault();
+const id = e.currentTarget.dataset.id;
+currentDocId = id;
+try {
+  const snap = await getDoc(doc(db, "reports", id));
+  if (!snap.exists()) {
+    alert("Report not found");
+    return;
+  }
+  const data = snap.data();
+
+  // Get current user's position
+  const currentUser = auth.currentUser;
+  const currentUserDoc = await getDoc(doc(db, "users", currentUser.uid));
+  const currentUserData = currentUserDoc.data();
+  const currentUserPosition = currentUserData.position;
+
+  document.getElementById("editCompletedProjectName").value = data.projectName || "";
+  document.getElementById("editCompletionDate").value = formatDateForInput(data.completionDate);
+  document.getElementById("editTargetDate").value = formatDateForInput(data.endDate || data.targetDate);
+  document.getElementById("editAdditionalExtension").value = data.additionalExtension || 0;
+  document.getElementById("editUndeliveredPercent").value = data.undeliveredPercent || 0;
+  document.getElementById("viewProgressReport").value = data.progressReport || "No progress report available";
+
+  if (data.startDate && data.completionDate) {
+    const start = data.startDate.toDate ? data.startDate.toDate() : new Date(data.startDate);
+    const completed = data.completionDate.toDate ? data.completionDate.toDate() : new Date(data.completionDate);
+    const duration = Math.ceil((completed - start) / (1000 * 60 * 60 * 24));
+    document.getElementById("editActualDuration").value = `${duration} days`;
+  } else {
+    document.getElementById("editActualDuration").value = "N/A";
+  }
+
+  // ✅ HANDLE REMARKS BASED ON USER POSITION
+  const remarksInput = document.getElementById("editCompletedRemarks");
+  const remarksContainer = remarksInput.parentElement;
+  const remarksLabel = remarksContainer.querySelector('label');
+  
+  // Update the label
+  if (remarksLabel) {
+    remarksLabel.textContent = "Super Admin Remarks";
+  }
+  
+  if (currentUserPosition === "Admin") {
+    // ✅ FOR ADMIN: HIDE INPUT, ONLY SHOW HISTORY
+    remarksInput.style.display = "none";
+    
+    let remarksHistory = remarksContainer.querySelector('.remarks-history');
+    
+    if (data.remarks && Array.isArray(data.remarks) && data.remarks.length > 0) {
+      if (!remarksHistory) {
+        remarksHistory = document.createElement('div');
+        remarksHistory.className = 'remarks-history';
+        remarksHistory.style.cssText = 'margin-top:8px;padding:10px;background:#f8f9fa;border-radius:4px;max-height:200px;overflow-y:auto;font-size:0.85rem;';
+        remarksContainer.appendChild(remarksHistory);
+      }
+      
+      remarksHistory.innerHTML = '<strong style="color:#333;margin-bottom:8px;display:block;">Remarks History:</strong>' + 
+        data.remarks.map((remark, index) => {
+          const remarkDate = new Date(remark.timestamp);
+          const formattedDate = remarkDate.toLocaleString('en-US', {
+            month: 'short',
+            day: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true
+          });
+          return `<div style="padding:8px 0;${index < data.remarks.length - 1 ? 'border-bottom:1px solid #dee2e6;' : ''}">
+            <strong style="color:#2c5282;">${remark.author}</strong> 
+            <span style="color:#718096;font-size:0.8rem;">(${formattedDate})</span><br>
+            <span style="color:#4a5568;margin-top:4px;display:block;">${remark.text}</span>
+          </div>`;
+        }).reverse().join('');
+    } else {
+      if (!remarksHistory) {
+        remarksHistory = document.createElement('div');
+        remarksHistory.className = 'remarks-history';
+        remarksHistory.style.cssText = 'margin-top:8px;padding:10px;background:#f8f9fa;border-radius:4px;font-size:0.85rem;color:#999;text-align:center;';
+        remarksContainer.appendChild(remarksHistory);
+      }
+      remarksHistory.innerHTML = '<em>No remarks available</em>';
+    }
+  } else {
+    // ✅ FOR SUPER ADMIN: SHOW INPUT AND HISTORY
+    remarksInput.style.display = "block";
+    remarksInput.value = "";
+    remarksInput.disabled = false;
+    remarksInput.style.backgroundColor = "";
+    remarksInput.style.cursor = "";
+    remarksInput.title = "";
+    remarksInput.placeholder = "Enter new remark...";
+    
+    // Add alphanumeric validation
+    remarksInput.addEventListener("input", function() {
+      validateAlphanumeric(this);
+    });
+    
+    let remarksHistory = remarksContainer.querySelector('.remarks-history');
+    
+    if (data.remarks && Array.isArray(data.remarks) && data.remarks.length > 0) {
+      if (!remarksHistory) {
+        remarksHistory = document.createElement('div');
+        remarksHistory.className = 'remarks-history';
+        remarksHistory.style.cssText = 'margin-top:8px;padding:10px;background:#f8f9fa;border-radius:4px;max-height:200px;overflow-y:auto;font-size:0.85rem;';
+        remarksContainer.appendChild(remarksHistory);
+      }
+      
+      remarksHistory.innerHTML = '<strong style="color:#333;margin-bottom:8px;display:block;">Remarks History:</strong>' + 
+        data.remarks.map((remark, index) => {
+          const remarkDate = new Date(remark.timestamp);
+          const formattedDate = remarkDate.toLocaleString('en-US', {
+            month: 'short',
+            day: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true
+          });
+          return `<div style="padding:8px 0;${index < data.remarks.length - 1 ? 'border-bottom:1px solid #dee2e6;' : ''}">
+            <strong style="color:#2c5282;">${remark.author}</strong> 
+            <span style="color:#718096;font-size:0.8rem;">(${formattedDate})</span><br>
+            <span style="color:#4a5568;margin-top:4px;display:block;">${remark.text}</span>
+          </div>`;
+        }).reverse().join('');
+    } else {
+      if (remarksHistory) {
+        remarksHistory.remove();
+      }
+    }
+  }
+
+  await updateLiquidatedDamages();
+
+  editCompletedModal.style.display = "flex";
+  
+  // 🔥 LOG MODAL OPEN
+  await logAuditEvent(
+    "Viewed Completed Report",
+    "view",
+    "Reports",
+    `Opened edit modal for completed report: ${data.projectName || "Unknown"}`,
+    {
+      reportId: id,
+      projectName: data.projectName,
+      barangay: data.barangay
+    }
+  );
+  
+} catch (err) {
+  console.error("Error opening modal:", err);
+  alert("Error opening report: " + err.message);
+}
+}
+function closeModal() {
+editCompletedModal.style.display = "none";
+currentDocId = null;
+// Clean up remarks history if it exists
+const remarksContainer = document.getElementById("editCompletedRemarks").parentElement;
+const remarksHistory = remarksContainer.querySelector('.remarks-history');
+if (remarksHistory) {
+  remarksHistory.remove();
+}
+}
+// ===== SAVE CHANGES WITH AUDIT LOGGING =====
+async function saveChanges() {
+if (!currentDocId) return;
+const completionDate = document.getElementById("editCompletionDate").value;
+const targetDate = document.getElementById("editTargetDate").value;
+const additionalExtension = document.getElementById("editAdditionalExtension").value || 0;
+const undeliveredPercent = document.getElementById("editUndeliveredPercent").value || 0;
+const penalties = document.getElementById("editPenalties").value;
+const newRemark = sanitizeInput(document.getElementById("editCompletedRemarks").value.trim());
+
+if (!completionDate) {
+  alert("Please select a completion date.");
+  return;
+}
+if (!targetDate) {
+  alert("Please select a target/deadline date.");
+  return;
+}
+
+try {
+  // Get current user's position
+  const currentUser = auth.currentUser;
+  const currentUserDoc = await getDoc(doc(db, "users", currentUser.uid));
+  const currentUserData = currentUserDoc.data();
+  const currentUserPosition = currentUserData.position;
+
+  let actualDuration = 0;
+  const snap = await getDoc(doc(db, "reports", currentDocId));
+  if (!snap.exists()) {
+    alert("Report not found");
+    return;
+  }
+  
+  const data = snap.data();
+  
+  // Get old data for audit log
+  const oldData = {
+    completionDate: formatDateForDisplay(data.completionDate),
+    targetDate: formatDateForDisplay(data.targetDate || data.endDate),
+    additionalExtension: data.additionalExtension || 0,
+    undeliveredPercent: data.undeliveredPercent || 0,
+    penalties: data.penalties || "None"
+  };
+
+  if (data.startDate) {
+    const start = data.startDate.toDate ? data.startDate.toDate() : new Date(data.startDate);
+    const completed = new Date(completionDate);
+    actualDuration = Math.ceil((completed - start) / (1000 * 60 * 60 * 24));
+  }
+
+  const reportRef = doc(db, "reports", currentDocId);
+  const updateData = {
+    completionDate: new Date(completionDate),
+    targetDate: new Date(targetDate),
+    additionalExtension: parseInt(additionalExtension),
+    undeliveredPercent: parseFloat(undeliveredPercent),
+    actualDuration: actualDuration,
+    penalties: penalties,
+    updatedAt: new Date()
+  };
+  
+  // ✅ ONLY SUPER ADMIN CAN ADD NEW REMARKS
+  if (currentUserPosition === "Super Admin" && newRemark) {
+    const existingRemarks = data.remarks || [];
+    const newRemarkObject = {
+      author: currentUserData.name || `${currentUserData.firstName || ''} ${currentUserData.surname || ''}`.trim(),
+      authorId: currentUser.uid,
+      text: newRemark,
+      timestamp: new Date().toISOString()
+    };
+    
+    // Add new remark to the array
+    updateData.remarks = [...existingRemarks, newRemarkObject];
+  }
+
+  await updateDoc(reportRef, updateData);
+
+  // ✅ LOG COMPLETED REPORT UPDATE
+  const changes = [];
+  if (oldData.completionDate !== formatDateForDisplay(new Date(completionDate))) {
+    changes.push(`Completion Date: "${oldData.completionDate}" → "${formatDateForDisplay(new Date(completionDate))}"`);
+  }
+  if (oldData.targetDate !== formatDateForDisplay(new Date(targetDate))) {
+    changes.push(`Target Date: "${oldData.targetDate}" → "${formatDateForDisplay(new Date(targetDate))}"`);
+  }
+  if (oldData.additionalExtension !== parseInt(additionalExtension)) {
+    changes.push(`Extension: ${oldData.additionalExtension} days → ${additionalExtension} days`);
+  }
+  if (oldData.undeliveredPercent !== parseFloat(undeliveredPercent)) {
+    changes.push(`Undelivered: ${oldData.undeliveredPercent}% → ${undeliveredPercent}%`);
+  }
+  if (oldData.penalties !== penalties) {
+    changes.push("Penalties recalculated");
+  }
+  if (currentUserPosition === "Super Admin" && newRemark) {
+    changes.push("New remark added");
+  }
+
+  await logAuditEvent(
+    "Completed Report Updated",
+    "edit",
+    "Reports",
+    `Updated completion details for: ${data.projectName || "Unknown"} - ${changes.join(", ")}`,
+    {
+      reportId: currentDocId,
+      projectName: data.projectName,
+      barangay: data.barangay,
+      changes: changes.join(", "),
+      newRemark: currentUserPosition === "Super Admin" && newRemark ? newRemark : null,
+      beforeValue: JSON.stringify(oldData),
+      afterValue: JSON.stringify({
+        completionDate: formatDateForDisplay(new Date(completionDate)),
+        targetDate: formatDateForDisplay(new Date(targetDate)),
+        additionalExtension: parseInt(additionalExtension),
+        undeliveredPercent: parseFloat(undeliveredPercent),
+        penalties: penalties
+      })
+    }
+  );
+
+  alert("Completion details and liquidated damages saved successfully!");
+  closeModal();
+  
+} catch (err) {
+  console.error("Save error:", err);
+  alert("Save failed: " + err.message);
+}
+}
+
+// ===== 🆕 GET ALL IMAGE URLS FROM REPORT =====
+async function getAllImageUrls(reportData) {
+  const imageUrls = [];
+  
+  // ✅ PRIORITY 1: Check for images array (NEW STANDARD)
+  if (reportData.images && Array.isArray(reportData.images)) {
+    for (const path of reportData.images) {
+      if (path) {
+        const url = await getImageUrl(path);
+        if (url) imageUrls.push(url);
+      }
+    }
+    return imageUrls;
+  }
+  
+  // ✅ FALLBACK: Check for legacy single image fields
+  const imageFields = [
+    'incidentImage',
+    'imageUrl',
+    'image',
+    'imageURL',
+    'beforeImage',
+    'afterImage'
+  ];
+
+  for (const field of imageFields) {
+    const imagePath = reportData[field];
+    if (imagePath) {
+      const url = await getImageUrl(imagePath);
+      if (url) imageUrls.push(url);
+    }
+  }
+
+  return imageUrls;
+}
+
+// ===== 🆕 IMAGE GALLERY VIEWER FUNCTION =====
+function createImageGalleryViewer(imageUrls, reportData, startIndex = 0) {
+  const overlay = document.createElement("div");
+  overlay.style.cssText = `
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.95);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  `;
+
+  const galleryContainer = document.createElement("div");
+  galleryContainer.style.cssText = `
+    position: relative;
+    width: 90vw;
+    max-width: 1200px;
+    height: 80vh;
+    cursor: default;
+  `;
+
+  const mainImage = document.createElement("img");
+  mainImage.style.cssText = `
+    width: 100%;
+    height: calc(100% - 120px);
+    object-fit: contain;
+    border-radius: 8px;
+    background: #000;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  `;
+
+  const thumbnailContainer = document.createElement("div");
+  thumbnailContainer.style.cssText = `
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 20px;
+    overflow-x: auto;
+    padding: 10px;
+  `;
+
+  const imageCounter = document.createElement("div");
+  imageCounter.style.cssText = `
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: rgba(0, 0, 0, 0.7);
+    color: white;
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 16px;
+    font-weight: 600;
+  `;
+
+  const closeBtn = document.createElement("button");
+  closeBtn.innerHTML = "×";
+  closeBtn.style.cssText = `
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    border: none;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    font-size: 32px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.3s;
+  `;
+  closeBtn.onmouseover = () => closeBtn.style.background = "rgba(255, 255, 255, 0.3)";
+  closeBtn.onmouseout = () => closeBtn.style.background = "rgba(255, 255, 255, 0.2)";
+
+  const prevBtn = document.createElement("button");
+  prevBtn.innerHTML = "‹";
+  prevBtn.style.cssText = `
+    position: absolute;
+    left: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    border: none;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    font-size: 48px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.3s;
+  `;
+
+  const nextBtn = document.createElement("button");
+  nextBtn.innerHTML = "›";
+  nextBtn.style.cssText = prevBtn.style.cssText.replace("left: 20px", "right: 20px");
+
+  prevBtn.onmouseover = () => prevBtn.style.background = "rgba(255, 255, 255, 0.3)";
+  prevBtn.onmouseout = () => prevBtn.style.background = "rgba(255, 255, 255, 0.2)";
+  nextBtn.onmouseover = () => nextBtn.style.background = "rgba(255, 255, 255, 0.3)";
+  nextBtn.onmouseout = () => nextBtn.style.background = "rgba(255, 255, 255, 0.2)";
+
+  let currentIndex = startIndex;
+
+  function updateGallery() {
+    mainImage.src = imageUrls[currentIndex];
+    imageCounter.textContent = `${currentIndex + 1} / ${imageUrls.length}`;
+
+    thumbnailContainer.querySelectorAll(".thumbnail").forEach((thumb, idx) => {
+      if (idx === currentIndex) {
+        thumb.style.border = "3px solid #4CAF50";
+        thumb.style.opacity = "1";
+      } else {
+        thumb.style.border = "3px solid transparent";
+        thumb.style.opacity = "0.6";
+      }
+    });
+
+    prevBtn.style.display = imageUrls.length > 1 ? "flex" : "none";
+    nextBtn.style.display = imageUrls.length > 1 ? "flex" : "none";
+  }
+
+  imageUrls.forEach((url, index) => {
+    const thumbnail = document.createElement("img");
+    thumbnail.className = "thumbnail";
+    thumbnail.src = url;
+    thumbnail.style.cssText = `
+      width: 80px;
+      height: 80px;
+      object-fit: cover;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 3px solid transparent;
+      transition: all 0.3s;
+      opacity: 0.6;
+    `;
+    thumbnail.onclick = (e) => {
+      e.stopPropagation();
+      currentIndex = index;
+      updateGallery();
+    };
+    thumbnailContainer.appendChild(thumbnail);
+  });
+
+  prevBtn.onclick = (e) => {
+    e.stopPropagation();
+    currentIndex = (currentIndex - 1 + imageUrls.length) % imageUrls.length;
+    updateGallery();
+  };
+
+  nextBtn.onclick = (e) => {
+    e.stopPropagation();
+    currentIndex = (currentIndex + 1) % imageUrls.length;
+    updateGallery();
+  };
+
+  closeBtn.onclick = (e) => {
+    e.stopPropagation();
+    overlay.remove();
+  };
+
+  overlay.onclick = () => overlay.remove();
+  galleryContainer.onclick = (e) => e.stopPropagation();
+
+  const handleKeyboard = (e) => {
+    if (e.key === "ArrowLeft") {
+      currentIndex = (currentIndex - 1 + imageUrls.length) % imageUrls.length;
+      updateGallery();
+    } else if (e.key === "ArrowRight") {
+      currentIndex = (currentIndex + 1) % imageUrls.length;
+      updateGallery();
+    } else if (e.key === "Escape") {
+      overlay.remove();
+    }
+  };
+  document.addEventListener("keydown", handleKeyboard);
+  overlay.addEventListener("remove", () => {
+    document.removeEventListener("keydown", handleKeyboard);
+  });
+
+  galleryContainer.appendChild(closeBtn);
+  galleryContainer.appendChild(imageCounter);
+  galleryContainer.appendChild(mainImage);
+  galleryContainer.appendChild(thumbnailContainer);
+  if (imageUrls.length > 1) {
+    galleryContainer.appendChild(prevBtn);
+    galleryContainer.appendChild(nextBtn);
+  }
+  overlay.appendChild(galleryContainer);
+
+  updateGallery();
+  document.body.appendChild(overlay);
+}
+
+// ===== BUILD TABLE ROW WITH ACTION MENU AND REMARKS =====
+async function buildTableRow(docSnap) {
+const r = docSnap.data();
+const tr = document.createElement("tr");
+tr.dataset.category = r.category || '';
+tr.dataset.issue = r.issue || '';
+const addCell = (content) => {
+const td = document.createElement("td");
+if (typeof content === "string") {
+td.textContent = content;
+} else {
+td.appendChild(content);
+}
+tr.appendChild(td);
+};
+addCell(r.projectName || "N/A");
+
+const categoryBadge = document.createElement("span");
+categoryBadge.className = "category-badge";
+categoryBadge.textContent = r.category || "N/A";
+addCell(categoryBadge);
+
+const issueBadge = document.createElement("span");
+issueBadge.className = "issue-badge";
+issueBadge.textContent = r.issue || "N/A";
+addCell(issueBadge);
+
+addCell(r.barangay || "N/A");
+
+const descCell = document.createElement("span");
+descCell.className = "truncate";
+descCell.textContent = r.description || "N/A";
+descCell.title = r.description || "";
+addCell(descCell);
+
+let dims = "";
+if (r.width && r.height && r.depth) {
+  dims = `${r.width}×${r.height}×${r.depth}`;
+} else if (r.width && r.height) {
+  dims = `${r.width}×${r.height}`;
+} else {
+  dims = r.width || r.height || r.depth || "N/A";
+}
+addCell(dims);
+
+// ===== IMAGE VIEWER =====
+const imagePath = r.incidentImage || r.imageUrl || r.image;
+const imgSpan = document.createElement("span");
+
+if (imagePath) {
+  const link = document.createElement("a");
+  link.href = "#";
+  link.textContent = "View";
+  link.style.color = "#004aad";
+  link.style.textDecoration = "none";
+  link.style.fontWeight = "500";
+  
+  link.onclick = async (e) => {
+    e.preventDefault();
+    
+    try {
+      const imageUrl = await getImageUrl(imagePath);
+      
+      if (!imageUrl) {
+        alert("Could not load image");
+        return;
+      }
+      
+      // Log image view
+      await logAuditEvent(
+        "Viewed Report Image",
+        "view",
+        "Reports",
+        `Viewed image for completed report: ${r.projectName || docSnap.id}`,
+        {
+          reportId: docSnap.id,
+          barangay: r.barangay,
+          projectName: r.projectName
+        }
+      );
+      
+      // Create simple image overlay
+      const overlay = document.createElement("div");
+      overlay.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.8);z-index:9999;display:flex;align-items:center;justify-content:center;cursor:pointer;";
+      
+      const img = document.createElement("img");
+      img.src = imageUrl;
+      img.style.cssText = "max-width:90vw;max-height:90vh;object-fit:contain;border-radius:8px;background:#fff;box-shadow:0 8px 32px rgba(0,0,0,0.3);";
+      
+      overlay.appendChild(img);
+      overlay.onclick = () => overlay.remove();
+      document.body.appendChild(overlay);
+      
+    } catch (error) {
+      console.error("Error viewing image:", error);
+      alert("Error loading image. Please try again.");
+    }
+  };
+  
+  imgSpan.appendChild(link);
+} else {
+  imgSpan.textContent = "No";
+  imgSpan.style.color = "#999";
+}
+
+addCell(imgSpan);
+
+const coordDiv = document.createElement("div");
+coordDiv.className = "coords-vertical";
+const latSpan = document.createElement("span");
+latSpan.textContent = `Lat: ${r.latitude || "N/A"}`;
+const lngSpan = document.createElement("span");
+lngSpan.textContent = `Lng: ${r.longitude || "N/A"}`;
+coordDiv.appendChild(latSpan);
+coordDiv.appendChild(lngSpan);
+addCell(coordDiv);
+
+addCell(formatDateForDisplay(r.timestamp || r.createdAt));
+
+addCell(r.proposedBudget || "₱0");
+
+addCell(r.allocatedBudget || "₱0");
+
+let deadlineText = `${formatDateForDisplay(r.startDate) || "N/A"} – ${formatDateForDisplay(r.endDate || r.targetDate) || "N/A"}`;
+if (r.additionalExtension && r.additionalExtension > 0) {
+  deadlineText += ` (+${r.additionalExtension}d ext)`;
+}
+addCell(deadlineText);
+
+addCell(`C: ${r.contractor || "N/A"}, S: ${r.supplier || "N/A"}`);
+
+addCell(formatDateForDisplay(r.completionDate) || "Not set");
+
+const penaltiesText = r.penalties || "Not calculated";
+addCell(penaltiesText);
+
+// ===== REPORTER POSITION =====
+let reporterPositionText = "N/A";
+if (r.reporterPosition && typeof r.reporterPosition === 'string') {
+  reporterPositionText = r.reporterPosition;
+} else if (r.userId) {
+  try {
+    const userDoc = await getDoc(doc(db, "users", r.userId));
+    if (userDoc.exists()) {
+      const userData = userDoc.data();
+      reporterPositionText = userData.position || userData.role || "Citizen";
+    }
+  } catch (err) {
+    console.error("Error fetching reporter position:", err);
+    reporterPositionText = "Unknown";
+  }
+}
+addCell(reporterPositionText);
+
+// ===== REMARKS COLUMN - Show latest remark from array =====
+const remarksSpan = document.createElement("span");
+remarksSpan.className = "truncate";
+
+if (r.remarks && Array.isArray(r.remarks) && r.remarks.length > 0) {
+  const latestRemark = r.remarks[r.remarks.length - 1];
+  remarksSpan.textContent = latestRemark.text || "No remarks";
+  remarksSpan.title = `${latestRemark.author} (${new Date(latestRemark.timestamp).toLocaleString()}): ${latestRemark.text}`;
+} else {
+  remarksSpan.textContent = "No remarks";
+  remarksSpan.title = "No remarks";
+}
+
+remarksSpan.style.maxWidth = "150px";
+addCell(remarksSpan);
+
+const statusSpan = document.createElement("span");
+statusSpan.className = `status ${(r.status || "").toLowerCase()}`;
+statusSpan.textContent = r.status || "N/A";
+addCell(statusSpan);
+
+// ===== ACTION MENU =====
+const actionMenu = createActionMenu(docSnap.id, r);
+const actionCell = document.createElement("td");
+actionCell.className = "action";
+actionCell.appendChild(actionMenu);
+tr.appendChild(actionCell);
+
+return tr;
+}
+// ===== RENDER TABLE WITH PAGINATION =====
+async function renderCompletedTable() {
+completedBody.innerHTML = "";
+const startIndex = (currentCompletedPage - 1) * itemsPerPage;
+const endIndex = startIndex + itemsPerPage;
+const pageItems = filteredCompletedReports.slice(startIndex, endIndex);
+if (pageItems.length === 0 && filteredCompletedReports.length === 0) {
+  const emptyRow = document.createElement("tr");
+  const emptyCell = document.createElement("td");
+  emptyCell.colSpan = 19;
+  emptyCell.style.textAlign = "center";
+  emptyCell.style.padding = "2rem";
+  emptyCell.style.color = "#999";
+  emptyCell.textContent = "No completed reports found";
+  emptyRow.appendChild(emptyCell);
+  completedBody.appendChild(emptyRow);
+  completedPagination.innerHTML = '';
+  return;
+}
+
+for (const item of pageItems) {
+  const row = await buildTableRow(item.docSnap);
+  completedBody.appendChild(row);
+}
+
+renderPagination(completedPagination, currentCompletedPage, filteredCompletedReports.length);
+}
+// ===== EVENT LISTENERS =====
+closeCompletedModal.onclick = closeModal;
+cancelCompletedEdit.onclick = closeModal;
+saveCompletedChanges.onclick = saveChanges;
+document.getElementById("editCompletionDate").addEventListener("change", updateLiquidatedDamages);
+document.getElementById("editTargetDate").addEventListener("change", updateLiquidatedDamages);
+document.getElementById("editAdditionalExtension").addEventListener("input", updateLiquidatedDamages);
+document.getElementById("editUndeliveredPercent").addEventListener("input", updateLiquidatedDamages);
+// ===== LOGOUT WITH AUDIT LOGGING =====
+if (sidebarLogoutBtn) {
+sidebarLogoutBtn.addEventListener("click", async () => {
+if (confirm("Are you sure you want to logout?")) {
+try {
+// ✅ LOG LOGOUT
+await logAuditEvent(
+"Logged Out",
+"logout",
+"Authentication",
+"Admin logged out from the system"
+);
+await signOut(auth);
+window.location.href = "login.html";
+} catch (err) {
+console.error("Logout error:", err);
+alert("Error logging out: " + err.message);
+}
+}
+});
+}
+// Profile dropdown toggle
+if (profileToggle && dropdownMenu) {
+profileToggle.addEventListener("click", (e) => {
+e.stopPropagation();
+dropdownMenu.classList.toggle("show");
+notificationMenu.classList.remove("show");
+});
+}
+window.addEventListener('click', (e) => {
+if (!e.target.closest('.profile-dropdown')) {
+dropdownMenu.classList.remove("show");
+}
+if (!e.target.closest('.notification-menu') && e.target !== notificationBell) {
+notificationMenu.classList.remove("show");
+}
+});
+
+ // ===== AUTHENTICATION & DATA LOADING =====
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      window.location.href = "login.html";
+      return;
+    }
+
+   setupAutoLogout(auth);
+
+    try {
+      const userDocRef = doc(db, "users", user.uid);
+      const userSnap = await getDoc(userDocRef);
+
+      if (!userSnap.exists()) {
+        alert("User data not found! Redirecting...");
+        window.location.href = "login.html";
+        return;
+      }
+
+      const userData = userSnap.data();
+
+      if (userData.position !== "Admin" && userData.position !== "Super Admin") {
+        alert("Unauthorized access! Only Admins can access this page.");
+        window.location.href = "login.html";
+        return;
+      }
+
+      const navUsername = document.getElementById("navUsername");
+      const navAvatar = document.getElementById("navAvatar");
+
+      if (navUsername) {
+        navUsername.textContent = userData.name || userData.firstName || "Admin";
+      }
+      if (navAvatar) {
+        navAvatar.src = userData.photoURL || userData.profilePic || "image.png";
+      }
+
+      onSnapshot(userDocRef, (docSnap) => {
+        if (docSnap.exists()) {
+          const d = docSnap.data();
+          if (navUsername) navUsername.textContent = d.name || d.firstName || "Admin";
+          if (navAvatar) navAvatar.src = d.photoURL || d.profilePic || "image.png";
+        }
+      });
+
+      await setupRealtimeNotifications(db);
+
+      const q = query(collection(db, "reports"), orderBy("createdAt", "desc"));
+
+      if (reportsUnsub) reportsUnsub();
+
+      reportsUnsub = onSnapshot(q, async (snap) => {
+        allCompletedReports = [];
+
+        for (const docSnap of snap.docs) {
+          const data = docSnap.data();
+          const status = (data.status || "").toLowerCase().trim();
+
+          if (status === "repaired" || status === "posted" || status === "completed") {
+            allCompletedReports.push({ docSnap, data });
+          }
+        }
+
+        populateFilterDropdowns();
+        filteredCompletedReports = [...allCompletedReports];
+        currentCompletedPage = 1;
+        await renderCompletedTable();
+      });
+
+    } catch (err) {
+      console.error("Error loading user data:", err);
+      alert("Error loading user data: " + err.message);
+    }
+  });
+</script>
+</body>
+</html>
