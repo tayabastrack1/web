@@ -461,6 +461,8 @@ td button:disabled{background:#ccc;cursor:not-allowed;opacity:0.6}
                 <th>Coordinates</th>
                 <th>Timestamp</th>
                 <th>Proposed Budget</th>
+                <th>Initial Cost</th>
+                <th>Materials</th>
                 <th>Inspection Date</th>
                 <th>Reporter Position</th>
                 <th>Status</th>
@@ -533,6 +535,28 @@ td button:disabled{background:#ccc;cursor:not-allowed;opacity:0.6}
         <!-- Will be populated dynamically -->
     </select>
 </div>
+</div>
+<div class="modal-row full-width">
+  <label for="editPendingMaterials">Materials / Work Description</label>
+  <textarea id="editPendingMaterials" placeholder="Overall description of materials needed..."></textarea>
+  <small id="editPendingMaterialsMeta" style="color:#666;font-size:0.85rem;margin-top:4px;display:block;"></small>
+</div>
+<div class="modal-row full-width">
+  <label>Materials Inventory (for Initial Cost)</label>
+  <div id="pendingItemsContainer" style="border:1px solid #e0e0e0;border-radius:8px;padding:10px;max-height:260px;overflow-y:auto;background:#fafafa;">
+    <!-- Item rows will be added dynamically -->
+  </div>
+  <button type="button" id="addPendingItemBtn" class="btn" style="margin-top:8px;background:#004aad;color:#fff;">
+    <i class="fa fa-plus"></i> Add Item
+  </button>
+  <small style="color:#666;font-size:0.85rem;margin-top:4px;display:block;">
+    Initial Cost is automatically calculated from the total cost of these items.
+  </small>
+</div>
+<div class="modal-row">
+  <label for="editPendingInitialCost">Initial Cost (Auto Calculated)</label>
+  <input type="text" id="editPendingInitialCost" placeholder="₱0.00" disabled>
+  <small id="editPendingInitialCostMeta" style="color:#666;font-size:0.85rem;margin-top:4px;display:block;"></small>
 </div>
 <!-- REPLACE THIS SECTION IN ad_repopend.html -->
 <div class="modal-row">
@@ -694,6 +718,17 @@ td button:disabled{background:#ccc;cursor:not-allowed;opacity:0.6}
   function validateNumericOnly(input) {
     // Remove any characters that are not numbers
     input.value = input.value.replace(/[^0-9]/g, '');
+  }
+
+  // ===== GENERIC TEXT SANITIZER =====
+  function sanitizeInput(str) {
+    if (str === undefined || str === null) return "";
+    return String(str)
+      // Strip script tags
+      .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
+      // Remove angle brackets to avoid injecting HTML
+      .replace(/[<>]/g, "")
+      .trim();
   }
 
   // ===== AUDIT LOGGING FUNCTION =====
@@ -1933,7 +1968,7 @@ async function openEditPendingModalById(id){
         if(!snap.exists()) {
             alert("Report not found");
             return;
-            
+
         }
         
         const data = snap.data();
@@ -1941,18 +1976,19 @@ async function openEditPendingModalById(id){
         
            
     // ===== 🆕 DISPLAY ALL IMAGES IN MODAL =====
-    const imageContainer = document.getElementById("editPendingImage").parentElement;
-    const oldImgPreview = document.getElementById("editPendingImage");
-    
-    // Clear existing images
-    if (oldImgPreview) {
-      oldImgPreview.remove();
+    // Use the new image preview container in the modal
+    const imageContainer = document.getElementById("imagePreviewContainer");
+    if (!imageContainer) {
+      console.error("Image preview container not found");
+    } else {
+      // Clear existing images
+      imageContainer.innerHTML = "";
     }
     
     // Get all images
     const imageUrls = await getAllImageUrls(data);
     
-    if(imageUrls.length > 0) {
+    if (imageUrls.length > 0 && imageContainer) {
       // Create container for multiple images
       const imagesGrid = document.createElement("div");
       imagesGrid.style.cssText = "display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-top: 10px;";
@@ -1980,7 +2016,7 @@ async function openEditPendingModalById(id){
       });
       
       imageContainer.appendChild(imagesGrid);
-    } else {
+    } else if (imageContainer) {
       const noImageMsg = document.createElement("p");
       noImageMsg.textContent = "No images available";
       noImageMsg.style.cssText = "color: #999; font-style: italic;";
@@ -2002,6 +2038,132 @@ async function openEditPendingModalById(id){
         document.getElementById("editPendingLatitude").value = data.latitude || "";
         document.getElementById("editPendingLongitude").value = data.longitude || "";
         document.getElementById("editPendingProposedBudget").value = data.proposedBudget || "";
+        document.getElementById("editPendingMaterials").value = sanitizeInput(data.materials || "");
+
+        // Show who entered initial cost / materials
+        const costMeta = document.getElementById("editPendingInitialCostMeta");
+        const materialsMeta = document.getElementById("editPendingMaterialsMeta");
+        const fmtMeta = (meta) => {
+          if (!meta) return "";
+          const name = meta.name || "Unknown";
+          const at = meta.at?.toDate ? meta.at.toDate() : (meta.at ? new Date(meta.at) : null);
+          const atStr = at ? at.toLocaleString() : "";
+          return `Entered by: ${name}${atStr ? " • " + atStr : ""}`;
+        };
+        if (costMeta) costMeta.textContent = fmtMeta(data.initialCostMeta);
+        if (materialsMeta) materialsMeta.textContent = fmtMeta(data.materialsMeta);
+
+        // ===== MATERIALS ITEMS INVENTORY =====
+        const itemsContainer = document.getElementById("pendingItemsContainer");
+        const addItemBtn = document.getElementById("addPendingItemBtn");
+
+        function renderPendingItems(items) {
+          if (!itemsContainer) return;
+          itemsContainer.innerHTML = "";
+
+          const safeItems = Array.isArray(items) ? items : [];
+          let total = 0;
+
+          safeItems.forEach((item) => {
+            const row = document.createElement("div");
+            row.className = "pending-item-row";
+            row.style.display = "grid";
+            row.style.gridTemplateColumns = "2fr 1fr 1fr 1fr 1fr auto";
+            row.style.gap = "6px";
+            row.style.marginBottom = "6px";
+
+            function createInput(placeholder, value, cls, numeric = false) {
+              const input = document.createElement("input");
+              input.type = "text";
+              input.placeholder = placeholder;
+              input.value = value || "";
+              input.className = cls;
+              input.style.padding = "6px";
+              input.style.border = "1px solid #ddd";
+              input.style.borderRadius = "6px";
+              if (numeric) {
+                input.addEventListener("input", () => {
+                  input.value = input.value.replace(/[^0-9.]/g, "");
+                });
+              }
+              return input;
+            }
+
+            const nameInput = createInput("Item / Work", item.name, "pending-item-name");
+            const qtyInput = createInput("Qty", item.quantity, "pending-item-qty", true);
+            const unitInput = createInput("Unit", item.unit, "pending-item-unit");
+            const unitCostInput = createInput("Unit Cost", item.unitCost, "pending-item-unitcost", true);
+            const totalCostInput = createInput("Total Cost", item.totalCost, "pending-item-total", true);
+
+            row.appendChild(nameInput);
+            row.appendChild(qtyInput);
+            row.appendChild(unitInput);
+            row.appendChild(unitCostInput);
+            row.appendChild(totalCostInput);
+
+            const removeBtn = document.createElement("button");
+            removeBtn.type = "button";
+            removeBtn.innerHTML = '<i class="fa fa-trash"></i>';
+            removeBtn.style.border = "none";
+            removeBtn.style.background = "#f8d7da";
+            removeBtn.style.color = "#721c24";
+            removeBtn.style.borderRadius = "6px";
+            removeBtn.style.cursor = "pointer";
+            removeBtn.onclick = () => row.remove();
+            row.appendChild(removeBtn);
+
+            // Recalculate totalCost when qty or unitCost changes
+            function recalc() {
+              const q = parseFloat(qtyInput.value) || 0;
+              const u = parseFloat(unitCostInput.value) || 0;
+              const t = q * u;
+              totalCostInput.value = t ? t.toFixed(2) : "";
+              updateInitialCostFromUI();
+            }
+
+            qtyInput.addEventListener("input", recalc);
+            unitCostInput.addEventListener("input", recalc);
+
+            itemsContainer.appendChild(row);
+
+            const tNum = parseFloat(totalCostInput.value) || 0;
+            total += tNum;
+          });
+
+          // Set initial cost field based on items
+          const initialCostInput = document.getElementById("editPendingInitialCost");
+          if (initialCostInput) {
+            initialCostInput.value = total > 0 ? `₱${total.toLocaleString()}` : "";
+          }
+        }
+
+        function updateInitialCostFromUI() {
+          const itemsContainer = document.getElementById("pendingItemsContainer");
+          if (!itemsContainer) return;
+          let total = 0;
+          const rows = itemsContainer.querySelectorAll(".pending-item-row");
+          rows.forEach(row => {
+            const totalInput = row.querySelector(".pending-item-total");
+            const t = parseFloat(totalInput?.value || "0") || 0;
+            total += t;
+          });
+          const initialCostInput = document.getElementById("editPendingInitialCost");
+          if (initialCostInput) {
+            initialCostInput.value = total > 0 ? `₱${total.toLocaleString()}` : "";
+          }
+        }
+
+        renderPendingItems(data.items || []);
+
+        if (addItemBtn) {
+          addItemBtn.onclick = () => {
+            const currentItems = Array.isArray(data.items) ? data.items : [];
+            renderPendingItems([
+              ...currentItems,
+              { name: "", quantity: "", unit: "", unitCost: "", totalCost: "" }
+            ]);
+          };
+        }
         document.getElementById("editPendingInspectionDate").value = formatDateForInput(data.inspectionDate);
         
         // ✅ POPULATE INSPECTOR DROPDOWN
@@ -2187,6 +2349,33 @@ if(!r.proposedBudget && r.budgetMin && r.budgetMax) {
 }
 addCell(proposedBudget);
 
+// ===== INITIAL COST =====
+const initialCostCell = document.createElement("span");
+if (r.initialCost) {
+  initialCostCell.textContent = r.initialCost;
+} else {
+  initialCostCell.innerHTML = '<span style="color: #e74c3c; font-weight: 600;">⚠ Not Set</span>';
+}
+addCell(initialCostCell);
+
+// ===== MATERIALS =====
+let materialsText = r.materials;
+if ((!materialsText || !materialsText.trim()) && Array.isArray(r.items) && r.items.length > 0) {
+  materialsText = r.items
+    .map(it => it && it.name ? String(it.name) : "")
+    .filter(Boolean)
+    .join(", ");
+}
+const materialsCell = document.createElement("span");
+materialsCell.className = "truncate";
+materialsCell.textContent = materialsText ? sanitizeInput(materialsText) : "Not Set";
+materialsCell.title = materialsText ? sanitizeInput(materialsText) : "Not Set";
+if (!materialsText) {
+  materialsCell.style.color = "#e74c3c";
+  materialsCell.style.fontWeight = "600";
+}
+addCell(materialsCell);
+
 const inspectionCell = document.createElement("div");
 if (!r.inspectionDate) {
   inspectionCell.innerHTML = '<span style="color: #e74c3c; font-weight: 600;">⚠ Not Set</span>';
@@ -2248,10 +2437,13 @@ const barangay = document.getElementById("editPendingBarangay").value.trim();
 const description = document.getElementById("editPendingDescription").value.trim();
 const width = document.getElementById("editPendingWidth").value;
 const height = document.getElementById("editPendingHeight").value;
+const depth = document.getElementById("editPendingDepth").value;
 const latitude = document.getElementById("editPendingLatitude").value.trim();
 const longitude = document.getElementById("editPendingLongitude").value.trim();
 const proposedBudget = document.getElementById("editPendingProposedBudget").value.trim();
+const materials = document.getElementById("editPendingMaterials")?.value.trim() || "";
 const inspectionDate = document.getElementById("editPendingInspectionDate").value;
+const assignedInspector = document.getElementById("editPendingAssignedInspector")?.value || "";
 
 if(!barangay || !description) {
   alert("Barangay and Description are required fields.");
@@ -2263,13 +2455,56 @@ try {
   const oldDoc = await getDoc(doc(db, "reports", currentDocId));
   const oldData = oldDoc.exists() ? oldDoc.data() : {};
   
+  // Collect items from inventory UI
+  const itemsContainer = document.getElementById("pendingItemsContainer");
+  let items = [];
+  let initialCostTotal = 0;
+  if (itemsContainer) {
+    const rows = itemsContainer.querySelectorAll(".pending-item-row");
+    rows.forEach(row => {
+      const name = row.querySelector(".pending-item-name")?.value.trim() || "";
+      const quantityStr = row.querySelector(".pending-item-qty")?.value.trim() || "";
+      const unit = row.querySelector(".pending-item-unit")?.value.trim() || "";
+      const unitCostStr = row.querySelector(".pending-item-unitcost")?.value.trim() || "";
+      const totalCostStr = row.querySelector(".pending-item-total")?.value.trim() || "";
+
+      if (!name) return;
+
+      const quantity = parseFloat(quantityStr) || 0;
+      const unitCost = parseFloat(unitCostStr) || 0;
+      let totalCost = parseFloat(totalCostStr);
+      if (isNaN(totalCost)) {
+        totalCost = quantity * unitCost;
+      }
+
+      initialCostTotal += totalCost || 0;
+
+      items.push({
+        name: sanitizeInput(name),
+        quantity,
+        unit: sanitizeInput(unit),
+        unitCost,
+        totalCost
+      });
+    });
+  }
+
+  const initialCostValue = initialCostTotal > 0 ? `₱${initialCostTotal.toLocaleString()}` : "";
+  const initialCostInput = document.getElementById("editPendingInitialCost");
+  if (initialCostInput) {
+    initialCostInput.value = initialCostValue;
+  }
+
   const reportRef = doc(db,"reports",currentDocId);
   const updateData = {
     barangay,
     description,
     latitude,
     longitude,
-    proposedBudget
+    proposedBudget,
+    initialCost: initialCostValue,
+    materials: sanitizeInput(materials),
+    items: items
   };
   
   if(projectName) updateData.projectName = projectName;
@@ -2277,6 +2512,24 @@ try {
   if(height) updateData.height = parseFloat(height);
   if(depth) updateData.depth = parseFloat(depth);
   if(inspectionDate) updateData.inspectionDate = new Date(inspectionDate);
+  // Save assigned inspector (Admin / Super Admin) if set
+  updateData.assignedInspector = assignedInspector || null;
+
+  // Track who last set initial cost / materials
+  const currentUser = auth.currentUser;
+  if (currentUser) {
+    const userSnap = await getDoc(doc(db, "users", currentUser.uid));
+    const u = userSnap.exists() ? userSnap.data() : {};
+    const displayName =
+      u.name || `${u.firstName || ""} ${u.lastName || ""}`.trim() || currentUser.email || "Unknown";
+
+    if ((oldData.initialCost || "") !== updateData.initialCost) {
+      updateData.initialCostMeta = { uid: currentUser.uid, name: displayName, at: serverTimestamp() };
+    }
+    if ((oldData.materials || "") !== updateData.materials || JSON.stringify(oldData.items || []) !== JSON.stringify(items)) {
+      updateData.materialsMeta = { uid: currentUser.uid, name: displayName, at: serverTimestamp() };
+    }
+  }
   
   await updateDoc(reportRef, updateData);
   
@@ -2328,6 +2581,8 @@ await logAuditEvent(
 }
 }
 sidebarLogoutBtn.addEventListener("click", handleLogout);
+
+
 // ===== AUTHENTICATION & INITIALIZATION =====
 onAuthStateChanged(auth, async(user)=>{
 if(!user) {

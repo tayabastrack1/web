@@ -526,6 +526,18 @@ td {
             <label for="editOngoingProgressReport">Progress Report</label>
             <textarea id="editOngoingProgressReport" placeholder="Enter progress updates..."></textarea>
           </div>
+          <div class="modal-row full-width">
+            <label>Materials / Work Items (Engineer Inspector)</label>
+            <div id="ongoingItemsContainer" style="border:1px solid #e0e0e0;border-radius:8px;padding:10px;max-height:260px;overflow-y:auto;background:#fafafa;">
+              <!-- Rows will be added dynamically -->
+            </div>
+            <button type="button" id="addOngoingItemBtn" class="btn" style="margin-top:8px;background:#004aad;color:#fff;">
+              <i class="fa fa-plus"></i> Add Item
+            </button>
+            <small style="color:#666;margin-top:4px;">
+              Only the assigned inspector (Admin/Super Admin) should edit these items.
+            </small>
+          </div>
           <div class="form-group">
             <label for="editOngoingRemarks">Admin Remarks</label>
             <textarea id="editOngoingRemarks" rows="3"></textarea>
@@ -2160,6 +2172,104 @@ async function openEditOngoingModal(id) {
       remarksLabel.textContent = "Super Admin Remarks";
     }
 
+    // ===== MATERIALS / ITEMS (ENGINEER INSPECTOR) =====
+    const itemsContainer = document.getElementById("ongoingItemsContainer");
+    const addItemBtn = document.getElementById("addOngoingItemBtn");
+
+    function renderItems(items, isReadOnly) {
+      if (!itemsContainer) return;
+      itemsContainer.innerHTML = "";
+
+      const safeItems = Array.isArray(items) ? items : [];
+
+      safeItems.forEach((item, index) => {
+        const row = document.createElement("div");
+        row.className = "ongoing-item-row";
+        row.style.display = "grid";
+        row.style.gridTemplateColumns = "2fr 1fr 1fr 1fr 1fr auto";
+        row.style.gap = "6px";
+        row.style.marginBottom = "6px";
+
+        function createInput(placeholder, value) {
+          const input = document.createElement("input");
+          input.type = "text";
+          input.placeholder = placeholder;
+          input.value = value || "";
+          input.style.padding = "6px";
+          input.style.border = "1px solid #ddd";
+          input.style.borderRadius = "6px";
+          input.disabled = isReadOnly;
+          return input;
+        }
+
+        const nameInput = createInput("Item / Work", item.name);
+        nameInput.className = "ongoing-item-name";
+
+        const qtyInput = createInput("Qty", item.quantity);
+        qtyInput.className = "ongoing-item-qty";
+
+        const unitInput = createInput("Unit", item.unit);
+        unitInput.className = "ongoing-item-unit";
+
+        const initialCostInput = createInput("Initial Cost", item.initialCost);
+        initialCostInput.className = "ongoing-item-initial";
+
+        const finalCostInput = createInput("Final Cost", item.finalCost);
+        finalCostInput.className = "ongoing-item-final";
+
+        row.appendChild(nameInput);
+        row.appendChild(qtyInput);
+        row.appendChild(unitInput);
+        row.appendChild(initialCostInput);
+        row.appendChild(finalCostInput);
+
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.innerHTML = '<i class="fa fa-trash"></i>';
+        removeBtn.style.border = "none";
+        removeBtn.style.background = "#f8d7da";
+        removeBtn.style.color = "#721c24";
+        removeBtn.style.borderRadius = "6px";
+        removeBtn.style.cursor = "pointer";
+        removeBtn.disabled = isReadOnly;
+        removeBtn.onclick = () => {
+          row.remove();
+        };
+
+        row.appendChild(removeBtn);
+        itemsContainer.appendChild(row);
+      });
+
+      // If no items and read-only, show hint
+      if (safeItems.length === 0 && isReadOnly) {
+        const hint = document.createElement("p");
+        hint.textContent = "No items added yet.";
+        hint.style.color = "#777";
+        hint.style.fontSize = "0.9rem";
+        itemsContainer.appendChild(hint);
+      }
+    }
+
+    const isInspector =
+      data.assignedInspector &&
+      data.assignedInspector === currentUser.uid &&
+      (currentUserPosition === "Admin" || currentUserPosition === "Super Admin");
+
+    renderItems(data.items || [], !isInspector);
+
+    if (addItemBtn) {
+      addItemBtn.style.display = isInspector ? "inline-flex" : "none";
+      addItemBtn.onclick = () => {
+        renderItems(
+          [
+            ...(Array.isArray(data.items) ? data.items : []),
+            { name: "", quantity: "", unit: "", initialCost: "", finalCost: "" }
+          ],
+          false
+        );
+      };
+    }
+
     // 🔁 Helper: render remarks history
     function renderRemarksHistory(data, readOnly = true) {
       let remarksHistory = remarksContainer.querySelector(".remarks-history");
@@ -2696,6 +2806,22 @@ const progressReport = sanitizeInput(document.getElementById("editOngoingProgres
 const newRemark = sanitizeInput(document.getElementById("editOngoingRemarks").value.trim());
 const startDate = document.getElementById("editOngoingStartDate").value;
 const deadline = document.getElementById("editOngoingDeadline").value;
+// Collect items from UI (only inspector can edit, but we always read for saving)
+const itemsContainer = document.getElementById("ongoingItemsContainer");
+let items = [];
+if (itemsContainer) {
+  const rows = itemsContainer.querySelectorAll(".ongoing-item-row");
+  rows.forEach(row => {
+    const name = row.querySelector(".ongoing-item-name")?.value.trim() || "";
+    const quantity = row.querySelector(".ongoing-item-qty")?.value.trim() || "";
+    const unit = row.querySelector(".ongoing-item-unit")?.value.trim() || "";
+    const initialCost = row.querySelector(".ongoing-item-initial")?.value.trim() || "";
+    const finalCost = row.querySelector(".ongoing-item-final")?.value.trim() || "";
+    if (name) {
+      items.push({ name, quantity, unit, initialCost, finalCost });
+    }
+  });
+}
 
 try {
   const reportRef = doc(db,"reports",currentDocId);
@@ -2709,7 +2835,8 @@ try {
     contractor,
     supplier,
     progressReport,
-    lastUpdated: serverTimestamp()
+    lastUpdated: serverTimestamp(),
+    items: items
   };
   
   // ✅ ONLY SUPER ADMIN CAN ADD NEW REMARKS
