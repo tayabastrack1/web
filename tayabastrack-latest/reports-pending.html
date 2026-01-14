@@ -985,15 +985,15 @@ async function buildTableRow(docSnap) {
   desc.title=r.description||"";
   addCell(desc);
   
-let dims = "";
-if (r.width && r.height && r.depth) {
-  dims = `${r.width}×${r.height}×${r.depth}`;
-} else if (r.width && r.height) {
-  dims = `${r.width}×${r.height}`;
-} else {
-  dims = r.width || r.height || r.depth || "";
-}
-addCell(dims);
+  let dims = "";
+  if (r.width && r.height && r.depth) {
+    dims = `${r.width}×${r.height}×${r.depth}`;
+  } else if (r.width && r.height) {
+    dims = `${r.width}×${r.height}`;
+  } else {
+    dims = r.width || r.height || r.depth || "";
+  }
+  addCell(dims);
   
   const imgSpan=document.createElement("span");
   const imagePath = r.incidentImage || r.imageUrl || r.image;
@@ -1041,6 +1041,7 @@ addCell(dims);
   
   addCell(formatDate(r.inspectionDate));
 
+  // 🆕 ASSIGNED INSPECTOR COLUMN
   const assignedInspector = r.assignedInspector || "Not Assigned";
   addCell(assignedInspector);
   

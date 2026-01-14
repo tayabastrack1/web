@@ -534,16 +534,22 @@ td button:disabled{background:#ccc;cursor:not-allowed;opacity:0.6}
     </select>
 </div>
 </div>
+<!-- REPLACE THIS SECTION IN ad_repopend.html -->
 <div class="modal-row">
-<label for="editPendingInspectionDate">Inspection Date</label>
-<input type="date" id="editPendingInspectionDate">
-<div class="form-group">
-    <label for="assignedTo">Assign To Admin:</label>
-    <select id="assignedTo" class="form-control">
-        <option value="">Select Admin (Optional)</option>
+    <label for="editPendingInspectionDate">Inspection Date</label>
+    <input type="date" id="editPendingInspectionDate">
+</div>
+
+<!-- ✅ ADD THIS NEW SECTION (REMOVE DUPLICATES) -->
+<div class="modal-row">
+    <label for="editPendingAssignedInspector">Assign Inspector <i class="fa fa-user-shield" style="color: #004aad;"></i></label>
+    <select id="editPendingAssignedInspector" class="form-control">
+        <option value="">Select Admin Inspector (Optional)</option>
         <!-- Will be populated dynamically -->
     </select>
-</div>
+    <small style="color: #666; font-size: 0.85rem; margin-top: 4px; display: block;">
+        Assign an admin to inspect this report
+    </small>
 </div>
 <div class="modal-row full-width">
   <label>Images</label>
@@ -691,47 +697,58 @@ td button:disabled{background:#ccc;cursor:not-allowed;opacity:0.6}
   }
 
   // ===== AUDIT LOGGING FUNCTION =====
-  async function logAuditEvent(action, actionType, module, description, additionalData = {}) {
-    try {
-      const user = auth.currentUser;
-      if (!user) {
-        console.warn("No authenticated user for audit log");
-        return;
-      }
+async function logAuditEvent(
+  action,
+  actionType,
+  module,
+  description,
+  additionalData = {}
+) {
+  try {
+    const user = auth.currentUser;
+    if (!user) return;
 
-      const userDoc = await getDoc(doc(db, "users", user.uid));
-      if (!userDoc.exists()) {
-        console.warn("User document not found for audit log");
-        return;
-      }
-      
-      const userData = userDoc.data();
-      const userName = userData.name || `${userData.firstName || ""} ${userData.lastName || ""}`.trim() || "Unknown User";
+    const userSnap = await getDoc(doc(db, "users", user.uid));
+    if (!userSnap.exists()) return;
 
-      const logData = {
-        timestamp: new Date(),
-        userId: user.uid,
-        userName: userName,
-        userRole: userData.position || userData.role || "User",
-        action: action,
-        actionType: (actionType || 'edit').toLowerCase(),
-        module: module || 'Reports',
-        description: description || 'No description provided',
-        beforeValue: additionalData.beforeValue || null,
-        afterValue: additionalData.afterValue || null,
-        barangay: additionalData.barangay || null,
-        reportId: additionalData.reportId || null,
-        ...additionalData
-      };
+    const userData = userSnap.data();
 
-      // Add to Firestore
-      await addDoc(collection(db, "auditLogs"), logData);
-      console.log("✅ Audit log created:", logData);
+    const userName =
+      userData.name ||
+      `${userData.firstName || ""} ${userData.lastName || ""}`.trim() ||
+      "Unknown User";
 
-    } catch (error) {
-      console.error("❌ Error logging audit event:", error);
-    }
+    // 🔒 Remove undefined values (Firestore-safe)
+    const cleanAdditionalData = {};
+    Object.entries(additionalData).forEach(([key, value]) => {
+      if (value !== undefined) cleanAdditionalData[key] = value;
+    });
+
+    const logData = {
+      timestamp: serverTimestamp(),
+      userId: user.uid,
+      userName,
+      userRole: userData.position || userData.role || "User",
+      action,
+      actionType: (actionType || "edit").toLowerCase(),
+      module: module || "Reports",
+      description: description || "No description provided",
+
+      beforeValue: cleanAdditionalData.beforeValue ?? null,
+      afterValue: cleanAdditionalData.afterValue ?? null,
+      barangay: cleanAdditionalData.barangay ?? null,
+      reportId: cleanAdditionalData.reportId ?? null,
+      projectName: cleanAdditionalData.projectName ?? "N/A",
+
+      ...cleanAdditionalData
+    };
+
+    await addDoc(collection(db, "auditLogs"), logData);
+  } catch (err) {
+    console.error("❌ Error logging audit event:", err);
   }
+}
+
 
   // ===== 🆕 IMAGE GALLERY VIEWER FUNCTIONS =====
   function createImageGalleryViewer(imageUrls, reportData, startIndex = 0) {
@@ -1910,19 +1927,19 @@ declinedAt: serverTimestamp()
 
 
 async function openEditPendingModalById(id){
-  currentDocId = id;
-  try {
-    const snap = await getDoc(doc(db, "reports", id));
-    if(!snap.exists()) {
-      alert("Report not found");
-      return;
-    }
-    
-    const data = snap.data();
-    const position = await getReporterPosition(data.userId);
-    
-    // ... existing code ...
-    
+    currentDocId = id;
+    try {
+        const snap = await getDoc(doc(db, "reports", id));
+        if(!snap.exists()) {
+            alert("Report not found");
+            return;
+            
+        }
+        
+        const data = snap.data();
+        const position = await getReporterPosition(data.userId);
+        
+           
     // ===== 🆕 DISPLAY ALL IMAGES IN MODAL =====
     const imageContainer = document.getElementById("editPendingImage").parentElement;
     const oldImgPreview = document.getElementById("editPendingImage");
@@ -1972,11 +1989,103 @@ async function openEditPendingModalById(id){
     }
     
     editPendingModal.style.display = "flex";
+  
+        
+        document.getElementById("editPendingProjectName").value = data.projectName || data.reportId || "";
+        document.getElementById("editPendingTimestamp").value = formatTimestamp(data.timestamp || data.createdAt);
+        document.getElementById("editPendingPosition").value = position;
+        document.getElementById("editPendingBarangay").value = data.barangay || "";
+        document.getElementById("editPendingDescription").value = sanitizeInput(data.description || "");
+        document.getElementById("editPendingWidth").value = data.width || "";
+        document.getElementById("editPendingHeight").value = data.height || "";
+        document.getElementById("editPendingDepth").value = data.depth || "";
+        document.getElementById("editPendingLatitude").value = data.latitude || "";
+        document.getElementById("editPendingLongitude").value = data.longitude || "";
+        document.getElementById("editPendingProposedBudget").value = data.proposedBudget || "";
+        document.getElementById("editPendingInspectionDate").value = formatDateForInput(data.inspectionDate);
+        
+        // ✅ POPULATE INSPECTOR DROPDOWN
+        await populateInspectorDropdown();
+        
+        // ✅ SET CURRENT ASSIGNED INSPECTOR (IF ANY)
+        const inspectorSelect = document.getElementById("editPendingAssignedInspector");
+        if (data.assignedInspector) {
+            inspectorSelect.value = data.assignedInspector;
+            
+            // Highlight if assigned
+            inspectorSelect.style.background = "#e7f3ff";
+            inspectorSelect.style.borderColor = "#004aad";
+        } else {
+            inspectorSelect.style.background = "";
+            inspectorSelect.style.borderColor = "";
+        }
+        
+        // ... existing code for images ...
+        
+        editPendingModal.style.display = "flex";
+        
+    } catch(err) {
+        console.error("Error opening report:", err);
+        alert("Error opening report: " + err.message);
+    }
+}
+
+// ===== FETCH AND POPULATE ADMIN INSPECTORS =====
+async function populateInspectorDropdown() {
+    const inspectorSelect = document.getElementById("editPendingAssignedInspector");
     
-  } catch(err) {
-    console.error("Error opening report:", err);
-    alert("Error opening report: " + err.message);
-  }
+    if (!inspectorSelect) {
+        console.error("Inspector dropdown not found");
+        return;
+    }
+    
+    try {
+        // Clear existing options (keep the first "Select" option)
+        inspectorSelect.innerHTML = '<option value="">Select Admin Inspector (Optional)</option>';
+        
+        // Query all Admin and Super Admin users
+        const adminsQuery = query(
+            collection(db, "users"),
+            where("position", "in", ["Admin", "Super Admin"])
+        );
+        
+        const adminsSnapshot = await getDocs(adminsQuery);
+        
+        if (adminsSnapshot.empty) {
+            console.warn("No admin users found");
+            return;
+        }
+        
+        // Add each admin as an option
+        adminsSnapshot.forEach((docSnap) => {
+            const adminData = docSnap.data();
+            const adminId = docSnap.id;
+            
+            // Get admin name
+            const adminName = adminData.name || 
+                            `${adminData.firstName || ''} ${adminData.lastName || ''}`.trim() || 
+                            "Unknown Admin";
+            
+            // Get admin position
+            const position = adminData.position || "Admin";
+            
+            // Get admin barangay
+            const barangay = adminData.barangay || "N/A";
+            
+            // Create option
+            const option = document.createElement("option");
+            option.value = adminId;
+            option.textContent = `${adminName} (${position}) - Brgy. ${barangay}`;
+            
+            inspectorSelect.appendChild(option);
+        });
+        
+        console.log(`✅ Loaded ${adminsSnapshot.size} admin inspectors`);
+        
+    } catch (error) {
+        console.error("❌ Error fetching admin inspectors:", error);
+        alert("Error loading inspectors. Please refresh the page.");
+    }
 }
 
 
